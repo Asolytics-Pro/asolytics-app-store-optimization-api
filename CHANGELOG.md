@@ -4,6 +4,36 @@ All notable changes to the `asolytics-api` skill. Versions here are **skill** ve
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] — 2026-12-22
+
+Synced against the API docs as of 2026-12-22 (API `1.0.0-beta`).
+
+### Added
+
+- **Meta editor** — metadata drafts of a project; nothing is published to the store. The plan must include the meta editor (`403` otherwise):
+  - `GET /v1/meta-editor/metadata` — current store texts or a draft's, by locale. 1 token.
+  - `GET` / `POST` / `DELETE /v1/meta-editor/versions`, `PATCH /v1/meta-editor/versions/{version}` — list, create, delete and update drafts. 1 token each.
+  - `GET /v1/meta-editor/coverage` — whether the metadata covers given phrases in a country. 1 token per started 10 phrases.
+  - `GET /v1/meta-editor/uncovered` — tracked phrases the metadata does not cover. 1 token per started 10 returned, min 10.
+  - `GET /v1/meta-editor/forecast` — App Store only: estimated change of positions and impressions for a draft. 20 tokens, 1 when the draft changes nothing in the country.
+  - `PUT /v1/meta-editor/main-locale` — set the App Store main locale. 1 token.
+- `GET /v1/common-catalogs/country-locales` — store-front locales of each country. 1 token.
+- `GET /v1/keywords/metrics` — new metric `top_size` (number of search results) with `top_size_capped`. 1 token per keyword.
+
+### Changed
+
+- **Token prices:** `analytics/app-store/time-series` and `analytics/google-play/time-series` 10 → 100 per call with data (at least 100 on the balance, otherwise `402`); `analytics/google-play/dimension-values` 1 → 20.
+- `GET /v1/analytics/google-play/time-series` — history 90 → 365 days.
+- `GET /v1/keywords/popularity` — history 6 → 35 months back; one request covers at most 6 months.
+- `GET /v1/live-search` — documented limits: 30 calls per minute and 5 at once per paying account (`429` with `Retry-After`, free).
+- `GET /v1/projects/countries-keywords-counts` — tracked counts are now live, recommended counts lag by seconds; ranking counts stay a daily snapshot.
+- Store analytics can also be read through connections made elsewhere in the project owner's team, or by the team of another project of the same app that the caller can open.
+
+### Housekeeping
+
+- `README.md` explains how to turn on plugin auto-updates (off by default for third-party marketplaces).
+- Regenerated `references/openapi.json` and `references/endpoints.md`; updated `SKILL.md` and `references/api-overview.md`; bumped everything to 1.4.0.
+
 ## [1.3.0] — 2026-11-27
 
 Synced against the API docs as of 2026-11-27 (API `1.0.0-alpha` → `1.0.0-beta`).

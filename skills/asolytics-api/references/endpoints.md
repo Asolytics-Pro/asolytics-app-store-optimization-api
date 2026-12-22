@@ -3,7 +3,7 @@
 - Source docs: `https://app.asolytics.pro/api/public-api/documentation`
 - Source OpenAPI: `https://app.asolytics.pro/api/public-api/docs?public-api-docs.json`
 - Generated from spec version: `1.0.0-beta`
-- Generated at: `2026-11-27T13:08:47.888326+00:00`
+- Generated at: `2026-12-22T12:23:48.480469+00:00`
 
 ## Authentication
 
@@ -14,7 +14,7 @@
 ### `GET /public-api/v1/analytics/app-store/time-series`
 
 - Summary: App Store analytics time series
-- Notes: App Store Connect analytics of the project's app by day, week or month — the data of the *App Store analytics* page of the dashboard, read through the project's App Store analytics connection (the connection of the project owner or of a team lead above them; a user the project is shared with reads through it too). When an incentive-traffic integration is connected, motivated installs are moved out of `Search` into a separate `Incentive` traffic source, as in the dashboard. The request and the answer have the same frame as `/v1/analytics/google-play/time-series`: `group_by`, `group_values[]`, `filters[<dimension>][]`, and `series: [{group: {key, title}, metrics: {<measure>: {total, type, points}}}]`. **What one request can ask** (App Store Connect's own limits — anything else is refused with 422 before the store is asked, nothing charged): - `measures[]` — one or two of `proceeds`, `sales`, `totalDownloads` (= `units` + `redownloads`), `redownloads`, `units` (first-time downloads), `pageViewCount`, `impressionsTotal`, `impressionsTotalUnique`. Apple refuses three or more with a breakdown; every series carries all the requested measures. - `group_by` (required) — `country`, `traffic_source`, `app_referrer` or `web_referrer`. - **Apple returns only the top 10 groups**, ranked by the first measure. Particular groups can be asked for only by country: `group_by=country` with `group_values[]` (ISO codes, up to 10 — ten named countries always come back in full); for more countries, split them into calls of 10. `group_values[]` with another `group_by` is a 422. - `filters[country][]` (up to 10 ISO codes, summed) and `filters[traffic_source][]` narrow the data; values of one filter are OR-ed, the two filters AND-ed. The `group_by` dimension cannot also be a filter (with `group_by=country` pick the countries with `group_values[]`). - `filters[traffic_source][]` does not combine with `group_by=app_referrer` / `web_referrer`: referrers exist only for referral traffic. **Traffic sources** (`group.key` with `group_by=traffic_source`, values of `filters[traffic_source][]`): `Search` (App Store search), `Other` (App Store browse), `AppRef` (app referrer), `WebRef` (web referrer), `EventNotification`, `Volume Purchase`, `Unknown`. The answer may carry more sources than Apple's — `Incentive`, and others added by integrations connected to the account (they cannot be filtered by); a moved amount is taken from the source it belongs to, so the sources still add up to Apple's total and none goes below zero. Country groups are keyed by ISO code. There is no `overall` series: App Store answers always come broken down. **History** reaches back as far as the plan allows (`store_analytics_max_deep`, 403 otherwise). The last one or two days may still be incomplete in App Store Connect. **Retries.** The store is read through shared connections and answers are cached for an hour. `429` with `reason: busy` — the connections serve other requests, retry after the `Retry-After` seconds; `503` `warming_up` — the store session is being signed in, retry in about a minute; `503` `unavailable` — the store or the session failed, retry later. Calls are also limited per minute per account (the team owner for members) — `429` with `Retry-After`; a call refused as invalid (422) before the store is asked does not count against the limit. `409` — the App Store analytics cannot be read for the project: `reason: not_connected` — it is not connected (`how_to_connect` says how), `reason: insufficient_permissions` — the access granted in App Store Connect lacks the permissions to read the analytics (`how_to_fix` says what to change; retrying does not help until it is fixed). **Costs:** 10 tokens per call that returns data — an empty answer and a cached one included. Validation errors, 403, 404, 409, 429 and 503 are free. At least 10 tokens on balance are required before the store is asked (402).
+- Notes: App Store Connect analytics of the project's app by day, week or month — the data of the *App Store analytics* page of the dashboard, read through the project's App Store analytics connection (one made in the team of the project owner — the owner, the leads above them, their subordinates — or in the team of the owner of any other project of the same app the caller can open; a user the project is shared with reads through it too). When an incentive-traffic integration is connected, motivated installs are moved out of `Search` into a separate `Incentive` traffic source, as in the dashboard. The request and the answer have the same frame as `/v1/analytics/google-play/time-series`: `group_by`, `group_values[]`, `filters[<dimension>][]`, and `series: [{group: {key, title}, metrics: {<measure>: {total, type, points}}}]`. **What one request can ask** (App Store Connect's own limits — anything else is refused with 422 before the store is asked, nothing charged): - `measures[]` — one or two of `proceeds`, `sales`, `totalDownloads` (= `units` + `redownloads`), `redownloads`, `units` (first-time downloads), `pageViewCount`, `impressionsTotal`, `impressionsTotalUnique`. Apple refuses three or more with a breakdown; every series carries all the requested measures. - `group_by` (required) — `country`, `traffic_source`, `app_referrer` or `web_referrer`. - **Apple returns only the top 10 groups**, ranked by the first measure. Particular groups can be asked for only by country: `group_by=country` with `group_values[]` (ISO codes, up to 10 — ten named countries always come back in full); for more countries, split them into calls of 10. `group_values[]` with another `group_by` is a 422. - `filters[country][]` (up to 10 ISO codes, summed) and `filters[traffic_source][]` narrow the data; values of one filter are OR-ed, the two filters AND-ed. The `group_by` dimension cannot also be a filter (with `group_by=country` pick the countries with `group_values[]`). - `filters[traffic_source][]` does not combine with `group_by=app_referrer` / `web_referrer`: referrers exist only for referral traffic. **Traffic sources** (`group.key` with `group_by=traffic_source`, values of `filters[traffic_source][]`): `Search` (App Store search), `Other` (App Store browse), `AppRef` (app referrer), `WebRef` (web referrer), `EventNotification`, `Volume Purchase`, `Unknown`. The answer may carry more sources than Apple's — `Incentive`, and others added by integrations connected to the account (they cannot be filtered by); a moved amount is taken from the source it belongs to, so the sources still add up to Apple's total and none goes below zero. Country groups are keyed by ISO code. There is no `overall` series: App Store answers always come broken down. **History** reaches back as far as the plan allows (`store_analytics_max_deep`, 403 otherwise). The last one or two days may still be incomplete in App Store Connect. **Retries.** The store is read through shared connections and answers are cached for an hour. `429` with `reason: busy` — the connections serve other requests, retry after the `Retry-After` seconds; `503` `warming_up` — the store session is being signed in, retry in about a minute; `503` `unavailable` — the store or the session failed, retry later. Calls are also limited per minute per account (the team owner for members) — `429` with `Retry-After`; a call refused as invalid (422) before the store is asked does not count against the limit. `409` — the App Store analytics cannot be read for the project: `reason: not_connected` — it is not connected (`how_to_connect` says how), `reason: insufficient_permissions` — the access granted in App Store Connect lacks the permissions to read the analytics (`how_to_fix` says what to change; retrying does not help until it is fixed). **Costs:** 100 tokens per call that returns data — an empty answer and a cached one included. Validation errors, 403, 404, 409, 429 and 503 are free. At least 100 tokens on balance are required before the store is asked (402).
 - Parameters:
 
 `project_id` - in `query` - integer - required
@@ -30,7 +30,7 @@
 ### `GET /public-api/v1/analytics/google-play/dimension-values`
 
 - Summary: Google Play analytics dimension values
-- Notes: The values Play Console lists for the project's app in every analytics dimension, keyed by the dimension names of `group_by` / `filters[…]` — the keys to pass in `group_values[]` and `filters[<dimension>][]` of `/v1/analytics/google-play/time-series`. Each value comes with its title and the installers count Google ranks the list by; search terms are Google's top list only. The list is cached for a day. `409` — Google Play Console is not connected for the project (the body says how to connect it); `429` / `503`, retries and the per-minute limit — as in the time series. **Costs:** 1 token per call (a cached answer included). 404, 409, 429 and 503 are free.
+- Notes: The values Play Console lists for the project's app in every analytics dimension, keyed by the dimension names of `group_by` / `filters[…]` — the keys to pass in `group_values[]` and `filters[<dimension>][]` of `/v1/analytics/google-play/time-series`. Each value comes with its title and the installers count Google ranks the list by; search terms are Google's top list only. The list is cached for a day. `409` — Google Play Console is not connected for the project (the body says how to connect it); `429` / `503`, retries and the per-minute limit — as in the time series. **Costs:** 20 tokens per call (a cached answer included). 404, 409, 429 and 503 are free.
 - Parameters:
 
 `project_id` - in `query` - integer - required
@@ -38,7 +38,7 @@
 ### `GET /public-api/v1/analytics/google-play/time-series`
 
 - Summary: Google Play analytics: time series and table
-- Notes: Play Console acquisition of the project's app — store listing visitors, installers and conversion rate, the data of the *Google Play analytics* page of the dashboard, read through the project's Play Console connection (the connection of the project owner or of a team lead above them; a user the project is shared with reads through it too). The request and the `series` have the same frame as `/v1/analytics/app-store/time-series`. One call returns both parts of the page: - `series` — the **daily** series of the overall (`group.key` = `overall`) and of the requested `group_values[]` only, all three metrics each; - `table` — totals of the range over **every** value of the `group_by` dimension Google reports (not only `group_values[]`), each with the value of the previous period of the same length and the change. Start with no `group_values[]` to see in `table` which values carry data, then ask for their series. **What one request can ask:** - `group_by` — the breakdown dimension (default `country`): `country`, `traffic_source`, `search_term`, `store_listing`, `language`, `install_state`, `utm_source`, `utm_campaign`, `custom_audience`. - `group_values[]` — up to 50 values of the `group_by` dimension to draw a series for (countries as ISO codes). - `filters[<dimension>][]` (same dimension names, up to 50 values each) narrow both parts — values of one dimension are OR-ed, dimensions AND-ed. The `group_by` dimension cannot also be a filter (422) — pick its values with `group_values[]`. - Values come from `/v1/analytics/google-play/dimension-values` (or the `table` keys); a value Google does not list for the app is refused with 422 before the data is asked for (free). Search terms are Google's top list only. **History:** Play Console keeps about the **last 90 days**: a `date_from` earlier than 90 days before today (UTC) is refused with 422 (free), the message names the earliest allowed date. Also capped by the plan's store analytics history (`store_analytics_max_deep`, 403 with `earliest_date`). **Retries.** The store is read through shared connections and answers are cached for an hour. `429` with `reason: busy` — retry after the `Retry-After` seconds; `503` `unavailable` — the store or the session failed, retry later. Calls are also limited per minute per account (the team owner for members) — `429` with `Retry-After`; a call refused as invalid (422) before the store is asked does not count against the limit. `409` — Google Play Console is not connected for the project (the body says how to connect it). **Costs:** 10 tokens per call that returns data (series and table together) — an empty answer and a cached one included. Validation errors, 403, 404, 409, 429 and 503 are free. At least 10 tokens on balance are required before the store is asked (402).
+- Notes: Play Console acquisition of the project's app — store listing visitors, installers and conversion rate, the data of the *Google Play analytics* page of the dashboard, read through the project's Play Console connection (one made in the team of the project owner — the owner, the leads above them, their subordinates — or in the team of the owner of any other project of the same app the caller can open; a user the project is shared with reads through it too). The request and the `series` have the same frame as `/v1/analytics/app-store/time-series`. One call returns both parts of the page: - `series` — the **daily** series of the overall (`group.key` = `overall`) and of the requested `group_values[]` only, all three metrics each; - `table` — totals of the range over **every** value of the `group_by` dimension Google reports (not only `group_values[]`), each with the value of the previous period of the same length and the change. Start with no `group_values[]` to see in `table` which values carry data, then ask for their series. **What one request can ask:** - `group_by` — the breakdown dimension (default `country`): `country`, `traffic_source`, `search_term`, `store_listing`, `language`, `install_state`, `utm_source`, `utm_campaign`, `custom_audience`. - `group_values[]` — up to 50 values of the `group_by` dimension to draw a series for (countries as ISO codes). - `filters[<dimension>][]` (same dimension names, up to 50 values each) narrow both parts — values of one dimension are OR-ed, dimensions AND-ed. The `group_by` dimension cannot also be a filter (422) — pick its values with `group_values[]`. - Values come from `/v1/analytics/google-play/dimension-values` (or the `table` keys); a value Google does not list for the app is refused with 422 before the data is asked for (free). Search terms are Google's top list only. **History:** up to the **last 365 days**, as on the dashboard: a `date_from` earlier than 365 days before today (UTC) is refused with 422 (free), the message names the earliest allowed date. Days before Google has data for the app come back empty. Also capped by the plan's store analytics history (`store_analytics_max_deep`, 403 with `earliest_date`). **Retries.** The store is read through shared connections and answers are cached for an hour. `429` with `reason: busy` — retry after the `Retry-After` seconds; `503` `unavailable` — the store or the session failed, retry later. Calls are also limited per minute per account (the team owner for members) — `429` with `Retry-After`; a call refused as invalid (422) before the store is asked does not count against the limit. `409` — Google Play Console is not connected for the project (the body says how to connect it). **Costs:** 100 tokens per call that returns data (series and table together) — an empty answer and a cached one included. Validation errors, 403, 404, 409, 429 and 503 are free. At least 100 tokens on balance are required before the store is asked (402).
 - Parameters:
 
 `project_id` - in `query` - integer - required
@@ -206,6 +206,14 @@
 
 `store` - in `query` - string - required - enum: APP_STORE, GOOGLE_PLAY
 
+### `GET /public-api/v1/common-catalogs/country-locales`
+
+- Summary: List locales of each country
+- Notes: Returns every country of the given store with its store-front locales — the locales the meta editor considers for the country in `/v1/meta-editor/coverage` and `/v1/meta-editor/uncovered` (on App Store the app's main locale is considered in every country besides them). Countries as in `/v1/common-catalogs/countries`, locales by code. The list changes rarely; cache it on your side. **Costs:** 1 token per call.
+- Parameters:
+
+`store` - in `query` - string - required - enum: APP_STORE, GOOGLE_PLAY
+
 ### `GET /public-api/v1/common-catalogs/devices`
 
 - Summary: List devices
@@ -273,7 +281,7 @@
 ### `GET /public-api/v1/keywords/metrics`
 
 - Summary: Keywords latest metrics
-- Notes: Returns a snapshot of one or more latest metrics for up to 250 keywords in a (store, country). Each keyword in the response appears exactly once in the same order and casing as the request; duplicate keywords are deduplicated. Only the requested metrics are present on each keyword object. Metrics that resolve to null (no scan data available) are omitted from the billed pairs but still appear in the response as null. **Metric availability by store:** - `popularity` — App Store only (raw scan); Google Play omits the `popularity` field, only `mlp_popularity` is returned. - `max_popularity` — App Store: `year_max_popularity` (raw) and `synthetic_year_max_popularity` (mlp). Google Play: `mlp_max_popularity` only (`all_time_max_popularity`). - `impressions` — App Store: estimated daily impressions derived from both real and synthetic popularity. Google Play: `mlp_impressions` only. - `difficulty` — both stores, single value (no real/mlp split). - `language` — both stores, country-independent, single value. **Costs:** per (keyword, metric) pair where the resolved value is non-null — 5 tokens for `popularity` and `max_popularity`, 1 token for `impressions`, `difficulty` and `language`; minimum 1 token per call.
+- Notes: Returns a snapshot of one or more latest metrics for up to 250 keywords in a (store, country). Each keyword in the response appears exactly once in the same order and casing as the request; duplicate keywords are deduplicated. Only the requested metrics are present on each keyword object. Metrics that resolve to null (no scan data available) are omitted from the billed pairs but still appear in the response as null. **Metric availability by store:** - `popularity` — App Store only (raw scan); Google Play omits the `popularity` field, only `mlp_popularity` is returned. - `max_popularity` — App Store: `year_max_popularity` (raw) and `synthetic_year_max_popularity` (mlp). Google Play: `mlp_max_popularity` only (`all_time_max_popularity`). - `impressions` — App Store: estimated daily impressions derived from both real and synthetic popularity. Google Play: `mlp_impressions` only. - `difficulty` — both stores, single value (no real/mlp split). - `language` — both stores, country-independent, single value. - `top_size` — both stores: `top_size` (number of results in the search results, from the latest iPhone / phone scan of the keyword in the country, whatever its date; `null` when no such scan is kept) and `top_size_capped` (the scan stopped at its depth, so the total is at least `top_size`; Google Play is scanned 50 deep, App Store is never capped). **Costs:** per (keyword, metric) pair where the resolved value is non-null — 5 tokens for `popularity` and `max_popularity`, 1 token for `impressions`, `difficulty`, `language` and `top_size` (a scan that found no results, `top_size: 0`, is a value and is billed); minimum 1 token per call.
 - Parameters:
 
 `keywords[]` - in `query` - array<string> - required - maxItems=250
@@ -284,7 +292,7 @@
 ### `GET /public-api/v1/keywords/popularity`
 
 - Summary: Keywords popularity history
-- Notes: Returns per-keyword popularity history for a (store, country) across the requested date range. For App Store each date carries both `popularity` (raw scan) and `mlp_popularity` (the ML-derived synthetic value that smooths over scan gaps); for Google Play only `mlp_popularity` is returned because GP stores a single popularity column. Only dates with real scans are emitted — no gap-filling, no interpolation. Up to 1000 keywords per request; `date_from` cannot reach further back than the start of (current month − 6 months). **Costs:** 2 tokens per (keyword, date) pair returned, minimum 5 tokens per keyword that has any history. Keywords with no scans in range are free, so is a request with no scans at all.
+- Notes: Returns per-keyword popularity history for a (store, country) across the requested date range. For App Store each date carries both `popularity` (raw scan) and `mlp_popularity` (the ML-derived synthetic value that smooths over scan gaps); for Google Play only `mlp_popularity` is returned because GP stores a single popularity column. Only dates with real scans are emitted — no gap-filling, no interpolation. Up to 1000 keywords per request; `date_from` cannot reach further back than the start of (current month − 35 months), i.e. about 3 years of history, and `date_to` may be at most 6 months after `date_from` — split a longer period into several requests. **Costs:** 2 tokens per (keyword, date) pair returned, minimum 5 tokens per keyword that has any history. Keywords with no scans in range are free, so is a request with no scans at all.
 - Parameters:
 
 `keywords[]` - in `query` - array<string> - required - maxItems=1000
@@ -345,13 +353,118 @@
 ### `GET /public-api/v1/live-search`
 
 - Summary: Live search top 50
-- Notes: Returns the live (real-time) top-50 search results for a keyword in the given (store, country, device) — what a user would currently see on the store's search results page, including paid ad placements alongside organic items. On App Store each item carries its `type` (`apps`, `preorder`, `app-bundles`, `developers`, `editorial-items`, `in-apps`, `subscription`); Google Play returns apps only. `is_paid` marks ad placements and `position` is the 1-based rank in the full list with paid items counted. Items we couldn't resolve to a known origin are silently dropped. **Costs:** 20 tokens per call that returns at least one item; 5 tokens per call that returns an empty list (empty isn't necessarily an error — the keyword may simply have no live matches).
+- Notes: Returns the live (real-time) top-50 search results for a keyword in the given (store, country, device) — what a user would currently see on the store's search results page, including paid ad placements alongside organic items. On App Store each item carries its `type` (`apps`, `preorder`, `app-bundles`, `developers`, `editorial-items`, `in-apps`, `subscription`); Google Play returns apps only. `is_paid` marks ad placements and `position` is the 1-based rank in the full list with paid items counted. Items we couldn't resolve to a known origin are silently dropped. **Costs:** 20 tokens per call that returns at least one item; 5 tokens per call that returns an empty list (empty isn't necessarily an error — the keyword may simply have no live matches). **Limits:** 30 calls per minute and 5 calls at once per account that pays (the team owner for a team member); over either limit the call is refused with 429 and `Retry-After`, free of charge.
 - Parameters:
 
 `store` - in `query` - string - required - enum: APP_STORE, GOOGLE_PLAY
 `keyword` - in `query` - string - required
 `country_code` - in `query` - string - required
 `device` - in `query` - string - required - enum: IPHONE, IPAD, MOBILE
+
+## Meta Editor
+
+### `GET /public-api/v1/meta-editor/coverage`
+
+- Summary: Get keywords coverage by metadata
+- Notes: For each phrase in `keywords[]` (any phrases, tracked or not) tells whether the project's metadata in a country covers it — the meta editor's calculation. Considered: the country's store-front locales (`/v1/common-catalogs/country-locales`), on App Store plus the app's main locale. Fields: App Store `title`, `subtitle`, `keywords`; Google Play `title`, `short_description`, `description`. Per locale and field you get the level (`zero` / `partial` / `full`) and the words found; `covered` — every word of the phrase is found somewhere in the considered locales (in different fields and locales is fine); stop words need not be found. Stop words are the project owner's (`ignore_stop_words=true` — every word counts). Without `version_id` the store's current metadata is used; with it you get both `current` and `version` (the version over the store's metadata). `metadata` returns the texts the calculation used. On App Store the current title and subtitle are the store's data, which for an app connected to App Store Connect may lag behind what `/v1/meta-editor/metadata` shows; Google Play custom store listings for particular countries are not considered. Case-only duplicates collapse into the first form. At most 60 calls per minute per account (a team shares the owner's allowance); over it — 429 with `Retry-After`. **Costs:** 1 token per started 10 unique phrases (`ceil(phrases / 10)`), minimum 1 token per call. A balance below that is a 402 before anything is calculated.
+- Parameters:
+
+`project_id` - in `query` - integer - required
+`country_code` - in `query` - string - required
+`keywords[]` - in `query` - array<string> - required - maxItems=500
+`version_id` - in `query` - string
+`ignore_stop_words` - in `query` - boolean
+
+### `GET /public-api/v1/meta-editor/forecast`
+
+- Summary: Forecast the effect of a metadata version (App Store only)
+- Notes: App Store only. Estimates how the app's positions and impressions in the search of one country change once the version is published instead of the current metadata — the meta editor's forecast. Use it to compare versions before publishing; it is a heuristic estimate, not a prediction the store guarantees. What is considered:<ul><li>Phrases — the project's tracked phrases of every country (not only this one), with a popularity above 5 in this country; the current position is the one from the scans of the last two days (the day before yesterday and yesterday) in this country; a phrase without a scan on those days counts as unranked (and may get an estimate from the top, see below).</li><li>Metadata — the locales the country indexes: its store-front locales (`/v1/common-catalogs/country-locales`) and the app's main locale. The current metadata is the one `/v1/meta-editor/metadata` returns (for an app connected to App Store Connect by an API key, the title and subtitle published there); the version replaces it in the locales it edits.</li><li>A phrase is in the metadata of a locale when at least one of its words is found there (stop words aside — the project owner's, see `ignore_stop_words`); of the country's locales the one with the most weight counts (a word in the title weighs more than in the subtitle or keywords).</li><li>A phrase with a position moves by factors per word: a word added to the title raises it most, a word moved from the title to the subtitle / keywords or dropped lowers it; worse than 50 — out of the top. A phrase without a position that appears in the version gets a position estimated from the top 50 of the country (after the competitors that do not fully contain it).</li><li>A phrase without a position that already partly appears in the current metadata gets no estimate when the version completes it: an estimate is made only when the phrase first appears.</li><li>Impressions come from the country's impressions curve; a country without one shows 0.</li></ul>`affects_country: false` — the version changes nothing in these locales (it has none of them, or its texts there equal the current ones): no totals, no phrases. The result is kept for 10 minutes per project, country, main locale, the compared texts and `ignore_stop_words`: an edit of the version shows at once, new positions, popularity, tracked phrases or stop words — after that. At most 30 calls per minute and 2 at once per account (a team shares the owner's allowance); over it — 429 with `Retry-After`. **Costs:** 20 tokens per forecast (a kept result included), 1 token when the version changes nothing in the country. Billed after the result; a balance below 20 tokens is a 402 before the metadata is read (unless the version has none of the country's locales). A refused call (400, 403, 404, 422, 429) is free.
+- Parameters:
+
+`project_id` - in `query` - integer - required
+`version_id` - in `query` - string - required
+`country_code` - in `query` - string - required
+`ignore_stop_words` - in `query` - boolean
+
+### `PUT /public-api/v1/meta-editor/main-locale`
+
+- Summary: Set App Store main locale
+- Notes: App Store only. Sets the app's main (primary) locale for the project: the store indexes it in every country besides the country's own locales, so the meta editor counts it in the coverage of every country (`/v1/meta-editor/coverage`, `/v1/meta-editor/uncovered`). For an app connected to App Store Connect by an API key the main locale is synced from the primary language there and cannot be set here (400, see `main_locale.managed_by_app_store_connect` in `/v1/meta-editor/metadata`). Google Play projects have no main locale (400). **Costs:** 1 token per call, billed after the checks and before the change: a refused call (400, 403, 422, and 402 when the balance is short) is free.
+
+- Request body:
+
+- Content-Type: `application/json`
+- `project_id` required: integer — Sourced from `/v1/projects/list`.
+- `locale` required: string — App Store locale code from `/v1/common-catalogs/locales`.
+
+### `GET /public-api/v1/meta-editor/metadata`
+
+- Summary: Get project metadata
+- Notes: Returns the project app's metadata in the requested locales, as the meta editor opens it. Without `version_id` — the store's current metadata (`edited: false`); for an App Store app connected to App Store Connect by an API key, the title and subtitle published there. With `version_id` — the version's texts in the locales it edits (`edited: true`) and the store's current metadata in the others. Fields per store: App Store `title`, `subtitle`, `keywords` (a list) and the read-only `description` (the store's, `null` when unknown); Google Play `title`, `short_description`, `description`. Also returns the App Store main locale (`main_locale`, `null` for Google Play). Google Play custom store listings for particular countries are not shown — only the default listing of each language. **Costs:** 1 token per call.
+- Parameters:
+
+`project_id` - in `query` - integer - required
+`locales[]` - in `query` - array<string> - required - maxItems=50
+`version_id` - in `query` - string
+
+### `GET /public-api/v1/meta-editor/uncovered`
+
+- Summary: List tracked keywords not covered by metadata
+- Notes: Returns the project's tracked phrases in a country that the metadata does not cover — of the version with `version_id`, the store's current metadata without it — with their coverage (`current`, and `version` with `version_id`), calculated like `/v1/meta-editor/coverage` (see there what is considered). Phrases carry no metrics — get popularity, ranking etc. with `/v1/keywords/metrics` / `/v1/keywords/ranking`. Ordered by the phrase, case-insensitively; paginated, pages concatenate (`metadata` is the same on every page). The list is kept for up to 5 minutes per project, country, version state and `ignore_stop_words`: changes of the tracked phrases or the store's metadata show up after that, a saved version at once. At most 30 calls per minute per account (a team shares the owner's allowance); over it — 429 with `Retry-After`. **Costs:** 1 token per started 10 phrases on the returned page (`ceil(returned / 10)`), minimum 10 tokens per call. A balance below 10 tokens is a 402 before anything is calculated.
+- Parameters:
+
+`project_id` - in `query` - integer - required
+`country_code` - in `query` - string - required
+`version_id` - in `query` - string
+`ignore_stop_words` - in `query` - boolean
+`page` - in `query` - integer
+`per_page` - in `query` - integer
+
+### `DELETE /public-api/v1/meta-editor/versions`
+
+- Summary: Delete metadata versions
+- Notes: Deletes versions of the project's metadata by id — for everyone with access to the project, in the dashboard too. Ids that are not versions of this project are skipped; `deleted_ids` lists what was deleted. Cannot be undone. At most 30 calls per minute per account (a team shares the owner's allowance), every call that reaches the project, an empty one too; over it — 429 with `Retry-After`. **Costs:** 1 token per call, billed before the deletion — also when none of the ids is deleted; 402 when the balance is short, nothing deleted. A refused call (403, 404, 422, 429) is free.
+
+- Request body:
+
+- Content-Type: `application/json`
+- `project_id` required: integer — Sourced from `/v1/projects/list`.
+- `ids` required: array<string> — Version ids, sourced from `GET /v1/meta-editor/versions`.
+
+### `GET /public-api/v1/meta-editor/versions`
+
+- Summary: List metadata versions
+- Notes: Returns the versions (drafts) of the project's metadata — the ones the dashboard's meta editor shows, latest change first. A version holds the texts of the locales it edits (`edited_locales`); in every other locale it is the store's current metadata. Read the texts with `/v1/meta-editor/metadata?version_id=…`, the coverage with `/v1/meta-editor/coverage?version_id=…`. Versions belong to the project: everyone with access to it sees the same ones. **Costs:** 1 token per call.
+- Parameters:
+
+`project_id` - in `query` - integer - required
+
+### `POST /public-api/v1/meta-editor/versions`
+
+- Summary: Create metadata version
+- Notes: Saves a new version (draft) of the project's metadata, exactly like saving one in the dashboard's meta editor — it shows up there. The id is generated by the server. Pass the texts per locale in `metas` (see the schema for the fields and the limits of each store); a locale left out is not part of the version, and the store's current metadata stands for it. Nothing is published to the store. Only the texts are written: the words the editor suggests to use in the title / subtitle (focus words on Google Play) are set in the dashboard only. **Costs:** 1 token per created version, billed after the input is checked and before the save: a call refused by the checks (400, 403, 422, and 402 when the balance is short) is free; a 409 / 404 the save itself runs into is billed.
+
+- Request body:
+
+- Content-Type: `application/json`
+- `project_id` required: integer — Sourced from `/v1/projects/list`.
+- `name`: string — Default: `Unnamed (<date time>)`.
+- `metas`: PublicApiMetaVersionMetasInputSchema
+
+### `PATCH /public-api/v1/meta-editor/versions/{version}`
+
+- Summary: Update metadata version
+- Notes: Renames a version and / or replaces the texts of the locales passed in `metas`; the other locales of the version stay as they are. A field left out of a passed locale keeps the version's value (the store's current one for a locale the version did not have yet). A locale cannot be removed from a version — delete the version and create a new one instead. Without `name` the name stays. The words to use in the title / subtitle (focus words on Google Play) set in the dashboard are kept. If the same version is being saved at this moment (by the dashboard or another call) the answer is 409 — retry. On Google Play a meta editor tab open on this version in the dashboard is not told about the change, and saving there overwrites it. **Costs:** 1 token per call, billed after the input is checked and before the change: a call refused by the checks (400, 403, 404 for an unknown version, 422, and 402 when the balance is short) is free; a 409 or 404 the save itself runs into (the version busy or deleted in the meantime) is billed.
+- Parameters:
+
+`version` - in `path` - string - required
+
+- Request body:
+
+- Content-Type: `application/json`
+- `project_id` required: integer — Sourced from `/v1/projects/list`.
+- `name`: string
+- `metas`: PublicApiMetaVersionMetasInputSchema
 
 ## Metadata Keywords
 
@@ -404,7 +517,7 @@
 ### `GET /public-api/v1/projects/countries-keywords-counts`
 
 - Summary: Get per-country keyword counters
-- Notes: Returns, for every store country of the project, the tracked / recommended / ranking keyword counters together with their day-over-day `dynamic`. The result is keyed by 2-letter country code. **Note:** these counters are pre-aggregated and reflect the **previous day's** snapshot, so they may lag the real data by up to a day. For exact, up-to-the-moment values use the list endpoints directly (e.g. `/v1/tracking/keywords`, `/v1/recommended-keywords`, `/v1/applications/ranking`). **Costs:** 20 tokens per call.
+- Notes: Returns, for every store country of the project, the tracked / recommended / ranking keyword counters together with their day-over-day `dynamic`. The result is keyed by 2-letter country code. **Freshness:** tracked keywords are counted live (`dynamic` is against yesterday's snapshot); recommended keywords are recounted after every change of the tracking, the declined keywords or the recommendations, so they may lag by a few seconds; ranking keywords are a daily snapshot and may lag by up to a day. For exact values use the list endpoints directly (e.g. `/v1/tracking/keywords`, `/v1/recommended-keywords`, `/v1/applications/ranking`). **Costs:** 20 tokens per call.
 - Parameters:
 
 `project_id` - in `query` - integer - required

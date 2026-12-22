@@ -21,6 +21,7 @@ This is mainly an **ASO research & intelligence API** — pull keyword and app d
 | **App history & ratings** | App summary, **day-by-day listing change timeline** (texts, screenshots, icon, version, size, video), and **ratings history** by country. |
 | **Store analytics** | Your real **App Store Connect** and **Google Play Console** numbers — impressions, page views, downloads/installs, conversion, proceeds — by country, source, search term, referrer, UTM (needs a connected store account). |
 | **Search suggestions** | Store autocomplete **live right now** and its collected history, plus keywords mined from app and competitor **metadata**. |
+| **Metadata drafts (meta editor)** | Read and save **metadata versions** for your project, see which keywords the texts **cover or miss** in a country, and get a **forecast** of positions and impressions (App Store). Nothing is published to the store. |
 | **Competitors** | The competitor set for any app, **competitor candidates** like in the dashboard, and which competitors sit in the top for given keywords. |
 | **Lookups** | Reference data to build valid queries: countries, locales, devices, categories, and clusters. |
 
@@ -62,7 +63,7 @@ The [Skills CLI](https://github.com/vercel-labs/skills) installs this skill into
 npx skills add https://github.com/Asolytics-Pro/asolytics-app-store-optimization-api --skill asolytics-api
 ```
 
-### Option C — Claude Code plugin (one-line install + auto-updates)
+### Option C — Claude Code plugin (one-line install, optional auto-updates)
 
 This repo is also a Claude Code plugin marketplace, so Claude Code users can install it without copying files. In Claude Code, run:
 
@@ -71,7 +72,9 @@ This repo is also a Claude Code plugin marketplace, so Claude Code users can ins
 /plugin install asolytics-api@asolytics
 ```
 
-Installed this way, the plugin updates through Claude Code's plugin system (run `/plugin` to manage it).
+**Turn on auto-updates (once):** run `/plugin`, open the **Marketplaces** tab, select `asolytics`, and turn auto-update on. Claude Code keeps it off by default for third-party marketplaces. After that, new versions are downloaded in the background and load the next time you start Claude Code.
+
+To update by hand instead: `claude plugin update asolytics-api@asolytics`.
 
 ### Option D — Copy it yourself (terminal)
 

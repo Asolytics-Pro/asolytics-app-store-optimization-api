@@ -18,7 +18,7 @@
           "Analytics"
         ],
         "summary": "App Store analytics time series",
-        "description": "App Store Connect analytics of the project's app by day, week or month — the data of the *App Store analytics* page of the dashboard, read through the project's App Store analytics connection (the connection of the project owner or of a team lead above them; a user the project is shared with reads through it too). When an incentive-traffic integration is connected, motivated installs are moved out of `Search` into a separate `Incentive` traffic source, as in the dashboard.<br><br>The request and the answer have the same frame as `/v1/analytics/google-play/time-series`: `group_by`, `group_values[]`, `filters[<dimension>][]`, and `series: [{group: {key, title}, metrics: {<measure>: {total, type, points}}}]`.<br><br>**What one request can ask** (App Store Connect's own limits — anything else is refused with 422 before the store is asked, nothing charged):<br>- `measures[]` — one or two of `proceeds`, `sales`, `totalDownloads` (= `units` + `redownloads`), `redownloads`, `units` (first-time downloads), `pageViewCount`, `impressionsTotal`, `impressionsTotalUnique`. Apple refuses three or more with a breakdown; every series carries all the requested measures.<br>- `group_by` (required) — `country`, `traffic_source`, `app_referrer` or `web_referrer`.<br>- **Apple returns only the top 10 groups**, ranked by the first measure. Particular groups can be asked for only by country: `group_by=country` with `group_values[]` (ISO codes, up to 10 — ten named countries always come back in full); for more countries, split them into calls of 10. `group_values[]` with another `group_by` is a 422.<br>- `filters[country][]` (up to 10 ISO codes, summed) and `filters[traffic_source][]` narrow the data; values of one filter are OR-ed, the two filters AND-ed. The `group_by` dimension cannot also be a filter (with `group_by=country` pick the countries with `group_values[]`).<br>- `filters[traffic_source][]` does not combine with `group_by=app_referrer` / `web_referrer`: referrers exist only for referral traffic.<br><br>**Traffic sources** (`group.key` with `group_by=traffic_source`, values of `filters[traffic_source][]`): `Search` (App Store search), `Other` (App Store browse), `AppRef` (app referrer), `WebRef` (web referrer), `EventNotification`, `Volume Purchase`, `Unknown`. The answer may carry more sources than Apple's — `Incentive`, and others added by integrations connected to the account (they cannot be filtered by); a moved amount is taken from the source it belongs to, so the sources still add up to Apple's total and none goes below zero. Country groups are keyed by ISO code. There is no `overall` series: App Store answers always come broken down.<br><br>**History** reaches back as far as the plan allows (`store_analytics_max_deep`, 403 otherwise). The last one or two days may still be incomplete in App Store Connect.<br><br>**Retries.** The store is read through shared connections and answers are cached for an hour. `429` with `reason: busy` — the connections serve other requests, retry after the `Retry-After` seconds; `503` `warming_up` — the store session is being signed in, retry in about a minute; `503` `unavailable` — the store or the session failed, retry later. Calls are also limited per minute per account (the team owner for members) — `429` with `Retry-After`; a call refused as invalid (422) before the store is asked does not count against the limit. `409` — the App Store analytics cannot be read for the project: `reason: not_connected` — it is not connected (`how_to_connect` says how), `reason: insufficient_permissions` — the access granted in App Store Connect lacks the permissions to read the analytics (`how_to_fix` says what to change; retrying does not help until it is fixed).<br><br>**Costs:** 10 tokens per call that returns data — an empty answer and a cached one included. Validation errors, 403, 404, 409, 429 and 503 are free. At least 10 tokens on balance are required before the store is asked (402).",
+        "description": "App Store Connect analytics of the project's app by day, week or month — the data of the *App Store analytics* page of the dashboard, read through the project's App Store analytics connection (one made in the team of the project owner — the owner, the leads above them, their subordinates — or in the team of the owner of any other project of the same app the caller can open; a user the project is shared with reads through it too). When an incentive-traffic integration is connected, motivated installs are moved out of `Search` into a separate `Incentive` traffic source, as in the dashboard.<br><br>The request and the answer have the same frame as `/v1/analytics/google-play/time-series`: `group_by`, `group_values[]`, `filters[<dimension>][]`, and `series: [{group: {key, title}, metrics: {<measure>: {total, type, points}}}]`.<br><br>**What one request can ask** (App Store Connect's own limits — anything else is refused with 422 before the store is asked, nothing charged):<br>- `measures[]` — one or two of `proceeds`, `sales`, `totalDownloads` (= `units` + `redownloads`), `redownloads`, `units` (first-time downloads), `pageViewCount`, `impressionsTotal`, `impressionsTotalUnique`. Apple refuses three or more with a breakdown; every series carries all the requested measures.<br>- `group_by` (required) — `country`, `traffic_source`, `app_referrer` or `web_referrer`.<br>- **Apple returns only the top 10 groups**, ranked by the first measure. Particular groups can be asked for only by country: `group_by=country` with `group_values[]` (ISO codes, up to 10 — ten named countries always come back in full); for more countries, split them into calls of 10. `group_values[]` with another `group_by` is a 422.<br>- `filters[country][]` (up to 10 ISO codes, summed) and `filters[traffic_source][]` narrow the data; values of one filter are OR-ed, the two filters AND-ed. The `group_by` dimension cannot also be a filter (with `group_by=country` pick the countries with `group_values[]`).<br>- `filters[traffic_source][]` does not combine with `group_by=app_referrer` / `web_referrer`: referrers exist only for referral traffic.<br><br>**Traffic sources** (`group.key` with `group_by=traffic_source`, values of `filters[traffic_source][]`): `Search` (App Store search), `Other` (App Store browse), `AppRef` (app referrer), `WebRef` (web referrer), `EventNotification`, `Volume Purchase`, `Unknown`. The answer may carry more sources than Apple's — `Incentive`, and others added by integrations connected to the account (they cannot be filtered by); a moved amount is taken from the source it belongs to, so the sources still add up to Apple's total and none goes below zero. Country groups are keyed by ISO code. There is no `overall` series: App Store answers always come broken down.<br><br>**History** reaches back as far as the plan allows (`store_analytics_max_deep`, 403 otherwise). The last one or two days may still be incomplete in App Store Connect.<br><br>**Retries.** The store is read through shared connections and answers are cached for an hour. `429` with `reason: busy` — the connections serve other requests, retry after the `Retry-After` seconds; `503` `warming_up` — the store session is being signed in, retry in about a minute; `503` `unavailable` — the store or the session failed, retry later. Calls are also limited per minute per account (the team owner for members) — `429` with `Retry-After`; a call refused as invalid (422) before the store is asked does not count against the limit. `409` — the App Store analytics cannot be read for the project: `reason: not_connected` — it is not connected (`how_to_connect` says how), `reason: insufficient_permissions` — the access granted in App Store Connect lacks the permissions to read the analytics (`how_to_fix` says what to change; retrying does not help until it is fixed).<br><br>**Costs:** 100 tokens per call that returns data — an empty answer and a cached one included. Validation errors, 403, 404, 409, 429 and 503 are free. At least 100 tokens on balance are required before the store is asked (402).",
         "operationId": "publicApiAppStoreAnalyticsTimeSeries",
         "parameters": [
           {
@@ -285,7 +285,10 @@
           {
             "publicApiToken": []
           }
-        ]
+        ],
+        "x-mcp": {
+          "scope": "mcp:analytics"
+        }
       }
     },
     "/public-api/v1/analytics/google-play/time-series": {
@@ -294,7 +297,7 @@
           "Analytics"
         ],
         "summary": "Google Play analytics: time series and table",
-        "description": "Play Console acquisition of the project's app — store listing visitors, installers and conversion rate, the data of the *Google Play analytics* page of the dashboard, read through the project's Play Console connection (the connection of the project owner or of a team lead above them; a user the project is shared with reads through it too). The request and the `series` have the same frame as `/v1/analytics/app-store/time-series`. One call returns both parts of the page:<br>- `series` — the **daily** series of the overall (`group.key` = `overall`) and of the requested `group_values[]` only, all three metrics each;<br>- `table` — totals of the range over **every** value of the `group_by` dimension Google reports (not only `group_values[]`), each with the value of the previous period of the same length and the change. Start with no `group_values[]` to see in `table` which values carry data, then ask for their series.<br><br>**What one request can ask:**<br>- `group_by` — the breakdown dimension (default `country`): `country`, `traffic_source`, `search_term`, `store_listing`, `language`, `install_state`, `utm_source`, `utm_campaign`, `custom_audience`.<br>- `group_values[]` — up to 50 values of the `group_by` dimension to draw a series for (countries as ISO codes).<br>- `filters[<dimension>][]` (same dimension names, up to 50 values each) narrow both parts — values of one dimension are OR-ed, dimensions AND-ed. The `group_by` dimension cannot also be a filter (422) — pick its values with `group_values[]`.<br>- Values come from `/v1/analytics/google-play/dimension-values` (or the `table` keys); a value Google does not list for the app is refused with 422 before the data is asked for (free). Search terms are Google's top list only.<br><br>**History:** Play Console keeps about the **last 90 days**: a `date_from` earlier than 90 days before today (UTC) is refused with 422 (free), the message names the earliest allowed date. Also capped by the plan's store analytics history (`store_analytics_max_deep`, 403 with `earliest_date`).<br><br>**Retries.** The store is read through shared connections and answers are cached for an hour. `429` with `reason: busy` — retry after the `Retry-After` seconds; `503` `unavailable` — the store or the session failed, retry later. Calls are also limited per minute per account (the team owner for members) — `429` with `Retry-After`; a call refused as invalid (422) before the store is asked does not count against the limit. `409` — Google Play Console is not connected for the project (the body says how to connect it).<br><br>**Costs:** 10 tokens per call that returns data (series and table together) — an empty answer and a cached one included. Validation errors, 403, 404, 409, 429 and 503 are free. At least 10 tokens on balance are required before the store is asked (402).",
+        "description": "Play Console acquisition of the project's app — store listing visitors, installers and conversion rate, the data of the *Google Play analytics* page of the dashboard, read through the project's Play Console connection (one made in the team of the project owner — the owner, the leads above them, their subordinates — or in the team of the owner of any other project of the same app the caller can open; a user the project is shared with reads through it too). The request and the `series` have the same frame as `/v1/analytics/app-store/time-series`. One call returns both parts of the page:<br>- `series` — the **daily** series of the overall (`group.key` = `overall`) and of the requested `group_values[]` only, all three metrics each;<br>- `table` — totals of the range over **every** value of the `group_by` dimension Google reports (not only `group_values[]`), each with the value of the previous period of the same length and the change. Start with no `group_values[]` to see in `table` which values carry data, then ask for their series.<br><br>**What one request can ask:**<br>- `group_by` — the breakdown dimension (default `country`): `country`, `traffic_source`, `search_term`, `store_listing`, `language`, `install_state`, `utm_source`, `utm_campaign`, `custom_audience`.<br>- `group_values[]` — up to 50 values of the `group_by` dimension to draw a series for (countries as ISO codes).<br>- `filters[<dimension>][]` (same dimension names, up to 50 values each) narrow both parts — values of one dimension are OR-ed, dimensions AND-ed. The `group_by` dimension cannot also be a filter (422) — pick its values with `group_values[]`.<br>- Values come from `/v1/analytics/google-play/dimension-values` (or the `table` keys); a value Google does not list for the app is refused with 422 before the data is asked for (free). Search terms are Google's top list only.<br><br>**History:** up to the **last 365 days**, as on the dashboard: a `date_from` earlier than 365 days before today (UTC) is refused with 422 (free), the message names the earliest allowed date. Days before Google has data for the app come back empty. Also capped by the plan's store analytics history (`store_analytics_max_deep`, 403 with `earliest_date`).<br><br>**Retries.** The store is read through shared connections and answers are cached for an hour. `429` with `reason: busy` — retry after the `Retry-After` seconds; `503` `unavailable` — the store or the session failed, retry later. Calls are also limited per minute per account (the team owner for members) — `429` with `Retry-After`; a call refused as invalid (422) before the store is asked does not count against the limit. `409` — Google Play Console is not connected for the project (the body says how to connect it).<br><br>**Costs:** 100 tokens per call that returns data (series and table together) — an empty answer and a cached one included. Validation errors, 403, 404, 409, 429 and 503 are free. At least 100 tokens on balance are required before the store is asked (402).",
         "operationId": "publicApiGooglePlayAnalyticsTimeSeries",
         "parameters": [
           {
@@ -310,7 +313,7 @@
           {
             "name": "date_from",
             "in": "query",
-            "description": "First day, `Y-m-d` (UTC), not earlier than 90 days before today (UTC) — Play Console keeps no older data; an earlier date is a 422 naming the earliest allowed one.",
+            "description": "First day, `Y-m-d` (UTC), not earlier than 365 days before today (UTC); an earlier date is a 422 naming the earliest allowed one.",
             "required": true,
             "schema": {
               "type": "string",
@@ -570,7 +573,7 @@
             }
           },
           "422": {
-            "description": "Invalid parameters, `date_from` older than the Play Console window (90 days), a filter on the `group_by` dimension, a value Google does not list for the app, a combination Google rejected, or the project is not a Google Play project."
+            "description": "Invalid parameters, `date_from` older than the history window (365 days), a filter on the `group_by` dimension, a value Google does not list for the app, a combination Google rejected, or the project is not a Google Play project."
           },
           "429": {
             "description": "Busy (`reason: busy`, enveloped `PublicApiStoreAnalyticsUnavailableSchema`) or the per-minute limit (`PublicApiRateLimitExceededSchema`). Retry after `Retry-After` seconds."
@@ -624,7 +627,10 @@
           {
             "publicApiToken": []
           }
-        ]
+        ],
+        "x-mcp": {
+          "scope": "mcp:analytics"
+        }
       }
     },
     "/public-api/v1/analytics/google-play/dimension-values": {
@@ -633,7 +639,7 @@
           "Analytics"
         ],
         "summary": "Google Play analytics dimension values",
-        "description": "The values Play Console lists for the project's app in every analytics dimension, keyed by the dimension names of `group_by` / `filters[…]` — the keys to pass in `group_values[]` and `filters[<dimension>][]` of `/v1/analytics/google-play/time-series`. Each value comes with its title and the installers count Google ranks the list by; search terms are Google's top list only. The list is cached for a day.<br><br>`409` — Google Play Console is not connected for the project (the body says how to connect it); `429` / `503`, retries and the per-minute limit — as in the time series.<br><br>**Costs:** 1 token per call (a cached answer included). 404, 409, 429 and 503 are free.",
+        "description": "The values Play Console lists for the project's app in every analytics dimension, keyed by the dimension names of `group_by` / `filters[…]` — the keys to pass in `group_values[]` and `filters[<dimension>][]` of `/v1/analytics/google-play/time-series`. Each value comes with its title and the installers count Google ranks the list by; search terms are Google's top list only. The list is cached for a day.<br><br>`409` — Google Play Console is not connected for the project (the body says how to connect it); `429` / `503`, retries and the per-minute limit — as in the time series.<br><br>**Costs:** 20 tokens per call (a cached answer included). 404, 409, 429 and 503 are free.",
         "operationId": "publicApiGooglePlayAnalyticsDimensionValues",
         "parameters": [
           {
@@ -792,7 +798,10 @@
           {
             "publicApiToken": []
           }
-        ]
+        ],
+        "x-mcp": {
+          "scope": "mcp:analytics"
+        }
       }
     },
     "/public-api/v1/applications/metadata": {
@@ -2700,6 +2709,111 @@
         ]
       }
     },
+    "/public-api/v1/common-catalogs/country-locales": {
+      "get": {
+        "tags": [
+          "Common Catalogs"
+        ],
+        "summary": "List locales of each country",
+        "description": "Returns every country of the given store with its store-front locales — the locales the meta editor considers for the country in `/v1/meta-editor/coverage` and `/v1/meta-editor/uncovered` (on App Store the app's main locale is considered in every country besides them). Countries as in `/v1/common-catalogs/countries`, locales by code. The list changes rarely; cache it on your side.<br><br>**Costs:** 1 token per call.",
+        "operationId": "publicApiGetCommonCatalogsCountryLocales",
+        "parameters": [
+          {
+            "name": "store",
+            "in": "query",
+            "description": "Store key.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "APP_STORE",
+                "GOOGLE_PLAY"
+              ],
+              "example": "APP_STORE"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Countries of the store with their locales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CommonCatalogsCountryLocalesViewSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "422": {
+            "description": "Validation error."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      }
+    },
     "/public-api/v1/common-catalogs/devices": {
       "get": {
         "tags": [
@@ -3956,7 +4070,7 @@
           "Keywords"
         ],
         "summary": "Keywords popularity history",
-        "description": "Returns per-keyword popularity history for a (store, country) across the requested date range. For App Store each date carries both `popularity` (raw scan) and `mlp_popularity` (the ML-derived synthetic value that smooths over scan gaps); for Google Play only `mlp_popularity` is returned because GP stores a single popularity column. Only dates with real scans are emitted — no gap-filling, no interpolation. Up to 1000 keywords per request; `date_from` cannot reach further back than the start of (current month − 6 months).<br><br>**Costs:** 2 tokens per (keyword, date) pair returned, minimum 5 tokens per keyword that has any history. Keywords with no scans in range are free, so is a request with no scans at all.",
+        "description": "Returns per-keyword popularity history for a (store, country) across the requested date range. For App Store each date carries both `popularity` (raw scan) and `mlp_popularity` (the ML-derived synthetic value that smooths over scan gaps); for Google Play only `mlp_popularity` is returned because GP stores a single popularity column. Only dates with real scans are emitted — no gap-filling, no interpolation. Up to 1000 keywords per request; `date_from` cannot reach further back than the start of (current month − 35 months), i.e. about 3 years of history, and `date_to` may be at most 6 months after `date_from` — split a longer period into several requests.<br><br>**Costs:** 2 tokens per (keyword, date) pair returned, minimum 5 tokens per keyword that has any history. Keywords with no scans in range are free, so is a request with no scans at all.",
         "operationId": "publicApiKeywordsPopularity",
         "parameters": [
           {
@@ -4005,7 +4119,7 @@
           {
             "name": "date_from",
             "in": "query",
-            "description": "Start of the window. Must be on or after the start of (current month − 6 months).",
+            "description": "Start of the window. Must be on or after the start of (current month − 35 months).",
             "required": true,
             "schema": {
               "type": "string",
@@ -4016,6 +4130,7 @@
           {
             "name": "date_to",
             "in": "query",
+            "description": "End of the window, inclusive. At most 6 months after `date_from`.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4111,7 +4226,7 @@
           "Keywords"
         ],
         "summary": "Keywords latest metrics",
-        "description": "Returns a snapshot of one or more latest metrics for up to 250 keywords in a (store, country). Each keyword in the response appears exactly once in the same order and casing as the request; duplicate keywords are deduplicated. Only the requested metrics are present on each keyword object. Metrics that resolve to null (no scan data available) are omitted from the billed pairs but still appear in the response as null.<br><br>**Metric availability by store:**<br>- `popularity` — App Store only (raw scan); Google Play omits the `popularity` field, only `mlp_popularity` is returned.<br>- `max_popularity` — App Store: `year_max_popularity` (raw) and `synthetic_year_max_popularity` (mlp). Google Play: `mlp_max_popularity` only (`all_time_max_popularity`).<br>- `impressions` — App Store: estimated daily impressions derived from both real and synthetic popularity. Google Play: `mlp_impressions` only.<br>- `difficulty` — both stores, single value (no real/mlp split).<br>- `language` — both stores, country-independent, single value.<br><br>**Costs:** per (keyword, metric) pair where the resolved value is non-null — 5 tokens for `popularity` and `max_popularity`, 1 token for `impressions`, `difficulty` and `language`; minimum 1 token per call.",
+        "description": "Returns a snapshot of one or more latest metrics for up to 250 keywords in a (store, country). Each keyword in the response appears exactly once in the same order and casing as the request; duplicate keywords are deduplicated. Only the requested metrics are present on each keyword object. Metrics that resolve to null (no scan data available) are omitted from the billed pairs but still appear in the response as null.<br><br>**Metric availability by store:**<br>- `popularity` — App Store only (raw scan); Google Play omits the `popularity` field, only `mlp_popularity` is returned.<br>- `max_popularity` — App Store: `year_max_popularity` (raw) and `synthetic_year_max_popularity` (mlp). Google Play: `mlp_max_popularity` only (`all_time_max_popularity`).<br>- `impressions` — App Store: estimated daily impressions derived from both real and synthetic popularity. Google Play: `mlp_impressions` only.<br>- `difficulty` — both stores, single value (no real/mlp split).<br>- `language` — both stores, country-independent, single value.<br>- `top_size` — both stores: `top_size` (number of results in the search results, from the latest iPhone / phone scan of the keyword in the country, whatever its date; `null` when no such scan is kept) and `top_size_capped` (the scan stopped at its depth, so the total is at least `top_size`; Google Play is scanned 50 deep, App Store is never capped).<br><br>**Costs:** per (keyword, metric) pair where the resolved value is non-null — 5 tokens for `popularity` and `max_popularity`, 1 token for `impressions`, `difficulty`, `language` and `top_size` (a scan that found no results, `top_size: 0`, is a value and is billed); minimum 1 token per call.",
         "operationId": "publicApiKeywordsMetrics",
         "parameters": [
           {
@@ -4161,7 +4276,7 @@
           {
             "name": "metrics[]",
             "in": "query",
-            "description": "Metrics to include in the response (min 1, max 50). Allowed values: `popularity`, `max_popularity`, `impressions`, `difficulty`, `language`.",
+            "description": "Metrics to include in the response (min 1, max 50). Allowed values: `popularity`, `max_popularity`, `impressions`, `difficulty`, `language`, `top_size`.",
             "required": true,
             "schema": {
               "type": "array",
@@ -4172,7 +4287,8 @@
                   "max_popularity",
                   "impressions",
                   "difficulty",
-                  "language"
+                  "language",
+                  "top_size"
                 ]
               },
               "maxItems": 50,
@@ -4587,7 +4703,7 @@
           "Live Search"
         ],
         "summary": "Live search top 50",
-        "description": "Returns the live (real-time) top-50 search results for a keyword in the given (store, country, device) — what a user would currently see on the store's search results page, including paid ad placements alongside organic items. On App Store each item carries its `type` (`apps`, `preorder`, `app-bundles`, `developers`, `editorial-items`, `in-apps`, `subscription`); Google Play returns apps only. `is_paid` marks ad placements and `position` is the 1-based rank in the full list with paid items counted. Items we couldn't resolve to a known origin are silently dropped.<br><br>**Costs:** 20 tokens per call that returns at least one item; 5 tokens per call that returns an empty list (empty isn't necessarily an error — the keyword may simply have no live matches).",
+        "description": "Returns the live (real-time) top-50 search results for a keyword in the given (store, country, device) — what a user would currently see on the store's search results page, including paid ad placements alongside organic items. On App Store each item carries its `type` (`apps`, `preorder`, `app-bundles`, `developers`, `editorial-items`, `in-apps`, `subscription`); Google Play returns apps only. `is_paid` marks ad placements and `position` is the 1-based rank in the full list with paid items counted. Items we couldn't resolve to a known origin are silently dropped.<br><br>**Costs:** 20 tokens per call that returns at least one item; 5 tokens per call that returns an empty list (empty isn't necessarily an error — the keyword may simply have no live matches).<br><br>**Limits:** 30 calls per minute and 5 calls at once per account that pays (the team owner for a team member); over either limit the call is refused with 429 and `Retry-After`, free of charge.",
         "operationId": "publicApiLiveSearch",
         "parameters": [
           {
@@ -4670,6 +4786,16 @@
           "422": {
             "description": "Validation error."
           },
+          "429": {
+            "description": "Rate limit (30 calls per minute) or concurrency limit (5 calls at once) per paying account exceeded. Retry after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiRateLimitExceededSchema"
+                }
+              }
+            }
+          },
           "402": {
             "description": "Not enough tokens on the balance.",
             "content": {
@@ -4686,6 +4812,1868 @@
                         }
                       },
                       "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      }
+    },
+    "/public-api/v1/meta-editor/versions": {
+      "get": {
+        "tags": [
+          "Meta Editor"
+        ],
+        "summary": "List metadata versions",
+        "description": "Returns the versions (drafts) of the project's metadata — the ones the dashboard's meta editor shows, latest change first. A version holds the texts of the locales it edits (`edited_locales`); in every other locale it is the store's current metadata. Read the texts with `/v1/meta-editor/metadata?version_id=…`, the coverage with `/v1/meta-editor/coverage?version_id=…`. Versions belong to the project: everyone with access to it sees the same ones.<br><br>**Costs:** 1 token per call.",
+        "operationId": "publicApiListMetaVersions",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "description": "Sourced from `/v1/projects/list`.",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 123
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaVersionsListSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to the project, or the plan does not include the meta editor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectAccessDeniedSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiPlanFeatureNotAllowedSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiProjectNotFoundSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters."
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Meta Editor"
+        ],
+        "summary": "Create metadata version",
+        "description": "Saves a new version (draft) of the project's metadata, exactly like saving one in the dashboard's meta editor — it shows up there. The id is generated by the server. Pass the texts per locale in `metas` (see the schema for the fields and the limits of each store); a locale left out is not part of the version, and the store's current metadata stands for it. Nothing is published to the store.<br><br>Only the texts are written: the words the editor suggests to use in the title / subtitle (focus words on Google Play) are set in the dashboard only.<br><br>**Costs:** 1 token per created version, billed after the input is checked and before the save: a call refused by the checks (400, 403, 422, and 402 when the balance is short) is free; a 409 / 404 the save itself runs into is billed.",
+        "operationId": "publicApiCreateMetaVersion",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "project_id"
+                ],
+                "properties": {
+                  "project_id": {
+                    "description": "Sourced from `/v1/projects/list`.",
+                    "type": "integer",
+                    "example": 123
+                  },
+                  "name": {
+                    "description": "Default: `Unnamed (<date time>)`.",
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Spring update"
+                  },
+                  "metas": {
+                    "$ref": "#/components/schemas/PublicApiMetaVersionMetasInputSchema"
+                  }
+                },
+                "type": "object"
+              },
+              "examples": {
+                "app_store": {
+                  "$ref": "#/components/examples/PublicApiMetaVersionWriteAppStore"
+                },
+                "google_play": {
+                  "$ref": "#/components/examples/PublicApiMetaVersionWriteGooglePlay"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The created version with the texts it holds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaVersionDetailsSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "examples": {
+                  "app_store": {
+                    "$ref": "#/components/examples/PublicApiMetaVersionDetailsAppStore"
+                  },
+                  "google_play": {
+                    "$ref": "#/components/examples/PublicApiMetaVersionDetailsGooglePlay"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field the project's store does not have (e.g. `subtitle` on Google Play) or the read-only App Store `description`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No edit access to the project, or the plan does not include the meta editor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectAccessDeniedSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiPlanFeatureNotAllowedSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiProjectNotFoundSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters: an unknown locale or field, a value over the store limit (also a kept value — pass the field), a comma inside a keyword."
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Meta Editor"
+        ],
+        "summary": "Delete metadata versions",
+        "description": "Deletes versions of the project's metadata by id — for everyone with access to the project, in the dashboard too. Ids that are not versions of this project are skipped; `deleted_ids` lists what was deleted. Cannot be undone. At most 30 calls per minute per account (a team shares the owner's allowance), every call that reaches the project, an empty one too; over it — 429 with `Retry-After`.<br><br>**Costs:** 1 token per call, billed before the deletion — also when none of the ids is deleted; 402 when the balance is short, nothing deleted. A refused call (403, 404, 422, 429) is free.",
+        "operationId": "publicApiDeleteMetaVersions",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "project_id",
+                  "ids"
+                ],
+                "properties": {
+                  "project_id": {
+                    "description": "Sourced from `/v1/projects/list`.",
+                    "type": "integer",
+                    "example": 123
+                  },
+                  "ids": {
+                    "description": "Version ids, sourced from `GET /v1/meta-editor/versions`.",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 100,
+                    "minItems": 1
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiDeleteMetaVersionsSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No edit access to the project, or the plan does not include the meta editor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectAccessDeniedSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiPlanFeatureNotAllowedSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiProjectNotFoundSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters."
+          },
+          "429": {
+            "description": "Too many calls; retry after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiRateLimitExceededSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      }
+    },
+    "/public-api/v1/meta-editor/versions/{version}": {
+      "patch": {
+        "tags": [
+          "Meta Editor"
+        ],
+        "summary": "Update metadata version",
+        "description": "Renames a version and / or replaces the texts of the locales passed in `metas`; the other locales of the version stay as they are. A field left out of a passed locale keeps the version's value (the store's current one for a locale the version did not have yet). A locale cannot be removed from a version — delete the version and create a new one instead. Without `name` the name stays. The words to use in the title / subtitle (focus words on Google Play) set in the dashboard are kept.<br><br>If the same version is being saved at this moment (by the dashboard or another call) the answer is 409 — retry. On Google Play a meta editor tab open on this version in the dashboard is not told about the change, and saving there overwrites it.<br><br>**Costs:** 1 token per call, billed after the input is checked and before the change: a call refused by the checks (400, 403, 404 for an unknown version, 422, and 402 when the balance is short) is free; a 409 or 404 the save itself runs into (the version busy or deleted in the meantime) is billed.",
+        "operationId": "publicApiUpdateMetaVersion",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Version id, sourced from `GET /v1/meta-editor/versions`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "5f0c1a52-7d2e-4f0b-9a57-2a3a9d1c6e10"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "At least one of `name` / `metas`.",
+                "required": [
+                  "project_id"
+                ],
+                "properties": {
+                  "project_id": {
+                    "description": "Sourced from `/v1/projects/list`.",
+                    "type": "integer",
+                    "example": 123
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Spring update v2"
+                  },
+                  "metas": {
+                    "$ref": "#/components/schemas/PublicApiMetaVersionMetasInputSchema"
+                  }
+                },
+                "type": "object"
+              },
+              "examples": {
+                "app_store": {
+                  "$ref": "#/components/examples/PublicApiMetaVersionWriteAppStore"
+                },
+                "google_play": {
+                  "$ref": "#/components/examples/PublicApiMetaVersionWriteGooglePlay"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The version after the change with all the texts it holds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaVersionDetailsSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "examples": {
+                  "app_store": {
+                    "$ref": "#/components/examples/PublicApiMetaVersionDetailsAppStore"
+                  },
+                  "google_play": {
+                    "$ref": "#/components/examples/PublicApiMetaVersionDetailsGooglePlay"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field the project's store does not have, or the read-only App Store `description`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No edit access to the project, or the plan does not include the meta editor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectAccessDeniedSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiPlanFeatureNotAllowedSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found, or the project has no such version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectNotFoundSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The version is being saved by another request; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters: neither `name` nor `metas`, an unknown locale or field, a value over the store limit (also a kept value — pass the field), a comma inside a keyword."
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      }
+    },
+    "/public-api/v1/meta-editor/metadata": {
+      "get": {
+        "tags": [
+          "Meta Editor"
+        ],
+        "summary": "Get project metadata",
+        "description": "Returns the project app's metadata in the requested locales, as the meta editor opens it. Without `version_id` — the store's current metadata (`edited: false`); for an App Store app connected to App Store Connect by an API key, the title and subtitle published there. With `version_id` — the version's texts in the locales it edits (`edited: true`) and the store's current metadata in the others. Fields per store: App Store `title`, `subtitle`, `keywords` (a list) and the read-only `description` (the store's, `null` when unknown); Google Play `title`, `short_description`, `description`. Also returns the App Store main locale (`main_locale`, `null` for Google Play). Google Play custom store listings for particular countries are not shown — only the default listing of each language.<br><br>**Costs:** 1 token per call.",
+        "operationId": "publicApiGetMetaEditorMetadata",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "description": "Sourced from `/v1/projects/list`.",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 123
+          },
+          {
+            "name": "locales[]",
+            "in": "query",
+            "description": "Locale codes of the project's store, from `/v1/common-catalogs/locales` (or a country's from `/v1/common-catalogs/country-locales`); up to 50. An unknown code is a 422.",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 35
+              },
+              "maxItems": 50,
+              "minItems": 1
+            },
+            "example": [
+              "en_US",
+              "es_MX"
+            ]
+          },
+          {
+            "name": "version_id",
+            "in": "query",
+            "description": "A version of the project, from `GET /v1/meta-editor/versions`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaEditorMetadataSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "examples": {
+                  "app_store": {
+                    "$ref": "#/components/examples/PublicApiMetaEditorMetadataAppStore"
+                  },
+                  "google_play": {
+                    "$ref": "#/components/examples/PublicApiMetaEditorMetadataGooglePlay"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to the project, or the plan does not include the meta editor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectAccessDeniedSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiPlanFeatureNotAllowedSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found, or the project has no such version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectNotFoundSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters, including a locale that is not in the store's catalog."
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      }
+    },
+    "/public-api/v1/meta-editor/main-locale": {
+      "put": {
+        "tags": [
+          "Meta Editor"
+        ],
+        "summary": "Set App Store main locale",
+        "description": "App Store only. Sets the app's main (primary) locale for the project: the store indexes it in every country besides the country's own locales, so the meta editor counts it in the coverage of every country (`/v1/meta-editor/coverage`, `/v1/meta-editor/uncovered`). For an app connected to App Store Connect by an API key the main locale is synced from the primary language there and cannot be set here (400, see `main_locale.managed_by_app_store_connect` in `/v1/meta-editor/metadata`). Google Play projects have no main locale (400).<br><br>**Costs:** 1 token per call, billed after the checks and before the change: a refused call (400, 403, 422, and 402 when the balance is short) is free.",
+        "operationId": "publicApiSetMetaEditorMainLocale",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "project_id",
+                  "locale"
+                ],
+                "properties": {
+                  "project_id": {
+                    "description": "Sourced from `/v1/projects/list`.",
+                    "type": "integer",
+                    "example": 123
+                  },
+                  "locale": {
+                    "description": "App Store locale code from `/v1/common-catalogs/locales`.",
+                    "type": "string",
+                    "maxLength": 35,
+                    "example": "en_GB"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The main locale after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaMainLocaleResultSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A Google Play project, or the main locale is managed by App Store Connect.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No edit access to the project, or the plan does not include the meta editor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectAccessDeniedSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiPlanFeatureNotAllowedSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiProjectNotFoundSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters, including a locale that is not in the App Store catalog."
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      }
+    },
+    "/public-api/v1/meta-editor/coverage": {
+      "get": {
+        "tags": [
+          "Meta Editor"
+        ],
+        "summary": "Get keywords coverage by metadata",
+        "description": "For each phrase in `keywords[]` (any phrases, tracked or not) tells whether the project's metadata in a country covers it — the meta editor's calculation. Considered: the country's store-front locales (`/v1/common-catalogs/country-locales`), on App Store plus the app's main locale. Fields: App Store `title`, `subtitle`, `keywords`; Google Play `title`, `short_description`, `description`. Per locale and field you get the level (`zero` / `partial` / `full`) and the words found; `covered` — every word of the phrase is found somewhere in the considered locales (in different fields and locales is fine); stop words need not be found. Stop words are the project owner's (`ignore_stop_words=true` — every word counts). Without `version_id` the store's current metadata is used; with it you get both `current` and `version` (the version over the store's metadata). `metadata` returns the texts the calculation used.<br><br>On App Store the current title and subtitle are the store's data, which for an app connected to App Store Connect may lag behind what `/v1/meta-editor/metadata` shows; Google Play custom store listings for particular countries are not considered. Case-only duplicates collapse into the first form. At most 60 calls per minute per account (a team shares the owner's allowance); over it — 429 with `Retry-After`.<br><br>**Costs:** 1 token per started 10 unique phrases (`ceil(phrases / 10)`), minimum 1 token per call. A balance below that is a 402 before anything is calculated.",
+        "operationId": "publicApiGetMetaEditorCoverage",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "description": "Sourced from `/v1/projects/list`.",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 123
+          },
+          {
+            "name": "country_code",
+            "in": "query",
+            "description": "Sourced from `/v1/common-catalogs/countries` for the project's store.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2,
+              "minLength": 2
+            },
+            "example": "US"
+          },
+          {
+            "name": "keywords[]",
+            "in": "query",
+            "description": "Phrases, up to 500.",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "maxItems": 500,
+              "minItems": 1
+            },
+            "example": [
+              "photo editor",
+              "collage maker"
+            ]
+          },
+          {
+            "name": "version_id",
+            "in": "query",
+            "description": "A version of the project, from `GET /v1/meta-editor/versions`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ignore_stop_words",
+            "in": "query",
+            "description": "`true` — stop words count as ordinary words (default `false`).",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Coverage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaCoverageSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "examples": {
+                  "app_store": {
+                    "$ref": "#/components/examples/PublicApiMetaCoverageAppStore"
+                  },
+                  "google_play": {
+                    "$ref": "#/components/examples/PublicApiMetaCoverageGooglePlay"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to the project, or the plan does not include the meta editor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectAccessDeniedSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiPlanFeatureNotAllowedSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found, or the project has no such version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectNotFoundSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters, including a `country_code` that does not exist in the project's store."
+          },
+          "429": {
+            "description": "Too many calls; retry after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiRateLimitExceededSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      }
+    },
+    "/public-api/v1/meta-editor/uncovered": {
+      "get": {
+        "tags": [
+          "Meta Editor"
+        ],
+        "summary": "List tracked keywords not covered by metadata",
+        "description": "Returns the project's tracked phrases in a country that the metadata does not cover — of the version with `version_id`, the store's current metadata without it — with their coverage (`current`, and `version` with `version_id`), calculated like `/v1/meta-editor/coverage` (see there what is considered). Phrases carry no metrics — get popularity, ranking etc. with `/v1/keywords/metrics` / `/v1/keywords/ranking`. Ordered by the phrase, case-insensitively; paginated, pages concatenate (`metadata` is the same on every page). The list is kept for up to 5 minutes per project, country, version state and `ignore_stop_words`: changes of the tracked phrases or the store's metadata show up after that, a saved version at once. At most 30 calls per minute per account (a team shares the owner's allowance); over it — 429 with `Retry-After`.<br><br>**Costs:** 1 token per started 10 phrases on the returned page (`ceil(returned / 10)`), minimum 10 tokens per call. A balance below 10 tokens is a 402 before anything is calculated.",
+        "operationId": "publicApiListMetaEditorUncovered",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "description": "Sourced from `/v1/projects/list`.",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 123
+          },
+          {
+            "name": "country_code",
+            "in": "query",
+            "description": "Sourced from `/v1/common-catalogs/countries` for the project's store.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2,
+              "minLength": 2
+            },
+            "example": "US"
+          },
+          {
+            "name": "version_id",
+            "in": "query",
+            "description": "A version of the project, from `GET /v1/meta-editor/versions`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ignore_stop_words",
+            "in": "query",
+            "description": "`true` — stop words count as ordinary words (default `false`).",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "1-based page number (default 1).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Phrases per page, 1–1000 (default 100).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1
+            },
+            "example": 100
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uncovered phrases.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaUncoveredSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "examples": {
+                  "app_store": {
+                    "$ref": "#/components/examples/PublicApiMetaUncoveredAppStore"
+                  },
+                  "google_play": {
+                    "$ref": "#/components/examples/PublicApiMetaUncoveredGooglePlay"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to the project, or the plan does not include the meta editor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectAccessDeniedSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiPlanFeatureNotAllowedSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found, or the project has no such version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectNotFoundSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters, including a `country_code` that does not exist in the project's store."
+          },
+          "429": {
+            "description": "Too many calls; retry after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiRateLimitExceededSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiInternalErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "publicApiToken": []
+          }
+        ]
+      }
+    },
+    "/public-api/v1/meta-editor/forecast": {
+      "get": {
+        "tags": [
+          "Meta Editor"
+        ],
+        "summary": "Forecast the effect of a metadata version (App Store only)",
+        "description": "App Store only. Estimates how the app's positions and impressions in the search of one country change once the version is published instead of the current metadata — the meta editor's forecast. Use it to compare versions before publishing; it is a heuristic estimate, not a prediction the store guarantees.<br><br>What is considered:<ul><li>Phrases — the project's tracked phrases of every country (not only this one), with a popularity above 5 in this country; the current position is the one from the scans of the last two days (the day before yesterday and yesterday) in this country; a phrase without a scan on those days counts as unranked (and may get an estimate from the top, see below).</li><li>Metadata — the locales the country indexes: its store-front locales (`/v1/common-catalogs/country-locales`) and the app's main locale. The current metadata is the one `/v1/meta-editor/metadata` returns (for an app connected to App Store Connect by an API key, the title and subtitle published there); the version replaces it in the locales it edits.</li><li>A phrase is in the metadata of a locale when at least one of its words is found there (stop words aside — the project owner's, see `ignore_stop_words`); of the country's locales the one with the most weight counts (a word in the title weighs more than in the subtitle or keywords).</li><li>A phrase with a position moves by factors per word: a word added to the title raises it most, a word moved from the title to the subtitle / keywords or dropped lowers it; worse than 50 — out of the top. A phrase without a position that appears in the version gets a position estimated from the top 50 of the country (after the competitors that do not fully contain it).</li><li>A phrase without a position that already partly appears in the current metadata gets no estimate when the version completes it: an estimate is made only when the phrase first appears.</li><li>Impressions come from the country's impressions curve; a country without one shows 0.</li></ul>`affects_country: false` — the version changes nothing in these locales (it has none of them, or its texts there equal the current ones): no totals, no phrases. The result is kept for 10 minutes per project, country, main locale, the compared texts and `ignore_stop_words`: an edit of the version shows at once, new positions, popularity, tracked phrases or stop words — after that. At most 30 calls per minute and 2 at once per account (a team shares the owner's allowance); over it — 429 with `Retry-After`.<br><br>**Costs:** 20 tokens per forecast (a kept result included), 1 token when the version changes nothing in the country. Billed after the result; a balance below 20 tokens is a 402 before the metadata is read (unless the version has none of the country's locales). A refused call (400, 403, 404, 422, 429) is free.",
+        "operationId": "publicApiGetMetaEditorForecast",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "description": "Sourced from `/v1/projects/list`.",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 123
+          },
+          {
+            "name": "version_id",
+            "in": "query",
+            "description": "A version of the project, from `GET /v1/meta-editor/versions`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "country_code",
+            "in": "query",
+            "description": "Sourced from `/v1/common-catalogs/countries` for App Store.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2,
+              "minLength": 2
+            },
+            "example": "US"
+          },
+          {
+            "name": "ignore_stop_words",
+            "in": "query",
+            "description": "`true` — stop words count as ordinary words (default `false`).",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Forecast.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaForecastSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The project is a Google Play one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid public API token."
+          },
+          "402": {
+            "description": "Not enough tokens on the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PublicApiNotEnoughTokensSchema"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to the project, or the plan does not include the meta editor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectAccessDeniedSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiPlanFeatureNotAllowedSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found, or the project has no such version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiProjectNotFoundSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiMetaEditorErrorSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters, including a `country_code` that does not exist in the project's store."
+          },
+          "429": {
+            "description": "Too many calls, or too many at once; retry after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicApiRateLimitExceededSchema"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicApiResponseViewSchema"
+                        },
+                        {
+                          "properties": {
+                            "data": {
+                              "$ref": "#/components/schemas/PublicApiRateLimitExceededSchema"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -4972,7 +6960,7 @@
           "Projects"
         ],
         "summary": "Get per-country keyword counters",
-        "description": "Returns, for every store country of the project, the tracked / recommended / ranking keyword counters together with their day-over-day `dynamic`. The result is keyed by 2-letter country code.<br><br>**Note:** these counters are pre-aggregated and reflect the **previous day's** snapshot, so they may lag the real data by up to a day. For exact, up-to-the-moment values use the list endpoints directly (e.g. `/v1/tracking/keywords`, `/v1/recommended-keywords`, `/v1/applications/ranking`).<br><br>**Costs:** 20 tokens per call.",
+        "description": "Returns, for every store country of the project, the tracked / recommended / ranking keyword counters together with their day-over-day `dynamic`. The result is keyed by 2-letter country code.<br><br>**Freshness:** tracked keywords are counted live (`dynamic` is against yesterday's snapshot); recommended keywords are recounted after every change of the tracking, the declined keywords or the recommendations, so they may lag by a few seconds; ranking keywords are a daily snapshot and may lag by up to a day. For exact values use the list endpoints directly (e.g. `/v1/tracking/keywords`, `/v1/recommended-keywords`, `/v1/applications/ranking`).<br><br>**Costs:** 20 tokens per call.",
         "operationId": "publicApiGetCountriesKeywordsCounts",
         "parameters": [
           {
@@ -8221,6 +10209,54 @@
           }
         ]
       },
+      "PublicApiMetaVersionMetasInputSchema": {
+        "description": "Locale code (from `/v1/common-catalogs/locales` of the project's store) → texts. App Store fields: `title` (≤30), `subtitle` (≤30), `keywords` (array of keywords; ≤100 characters joined with commas, items trimmed, empty items dropped, no comma inside an item; one word per item — see `keywords`). Google Play fields: `title` (≤30), `short_description` (≤80), `description` (≤4000). Limits are in characters. A field left out of a passed locale keeps its value — the version's, or the store's current one for a locale new to the version; if that value is over the limit, the call is a 422 and the field has to be passed. A field of the other store, or the App Store `description` (read-only here), is a 400; an unknown field or locale a 422.",
+        "type": "object",
+        "example": {
+          "en_US": {
+            "title": "Photo Editor: Collage Maker",
+            "subtitle": "Filters & Effects",
+            "keywords": [
+              "collage",
+              "filters",
+              "retouch"
+            ]
+          }
+        },
+        "additionalProperties": {
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 30
+            },
+            "subtitle": {
+              "description": "App Store only.",
+              "type": "string",
+              "maxLength": 30
+            },
+            "keywords": {
+              "description": "App Store only. The coverage and the forecast compare each item, as one term, with the words of a phrase: an item of several words (`2026 planner`) matches none of them, so put one word per item.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "maxItems": 100
+            },
+            "short_description": {
+              "description": "Google Play only.",
+              "type": "string",
+              "maxLength": 80
+            },
+            "description": {
+              "description": "Google Play only.",
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "type": "object"
+        }
+      },
       "PublicApiAnalyticsHistoryDepthExceededSchema": {
         "properties": {
           "error": {
@@ -9580,6 +11616,39 @@
           "type": "object"
         }
       },
+      "CommonCatalogsCountryLocalesViewSchema": {
+        "type": "array",
+        "items": {
+          "properties": {
+            "country_code": {
+              "type": "string",
+              "example": "CA"
+            },
+            "name": {
+              "type": "string",
+              "example": "Canada"
+            },
+            "locales": {
+              "description": "Store-front locales of the country, by code.",
+              "type": "array",
+              "items": {
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "en_CA"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "English (Canada)"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
       "CommonCatalogsDevicesViewSchema": {
         "type": "array",
         "items": {
@@ -10108,6 +12177,18 @@
             },
             "type": "object",
             "nullable": true
+          },
+          "top_size": {
+            "description": "Number of results in the store's search results for the keyword, from its latest iPhone (App Store) / phone (Google Play) scan in the country, whatever its date. Organic results only (no ads); not necessarily all apps. `0` — the latest scan found no results. `null` — no such scan of the keyword in this country is kept. Absent when not requested.",
+            "type": "integer",
+            "example": 50,
+            "nullable": true
+          },
+          "top_size_capped": {
+            "description": "`true` when the scan stopped at its depth before the results ended: the store has at least `top_size` results, the total is unknown. Google Play is scanned 50 deep; App Store returns its whole list (at most ~250), so it is always `false` there. `null` together with `top_size`.",
+            "type": "boolean",
+            "example": true,
+            "nullable": true
           }
         },
         "type": "object"
@@ -10625,6 +12706,579 @@
         },
         "type": "object"
       },
+      "PublicApiDeleteMetaVersionsSchema": {
+        "properties": {
+          "deleted_ids": {
+            "description": "Ids that were deleted; ids not found in the project are skipped.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaMainLocaleSchema": {
+        "description": "App Store only. The app's main (primary) locale: the store indexes it in every country besides the country's own locales, so it takes part in the coverage of every country.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "en_US"
+          },
+          "managed_by_app_store_connect": {
+            "description": "`true` — the app is connected to App Store Connect by an API key and the main locale is synced from the primary language there; it cannot be changed through this API.",
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaMainLocaleResultSchema": {
+        "properties": {
+          "main_locale": {
+            "$ref": "#/components/schemas/PublicApiMetaMainLocaleSchema"
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaCoverageSetSchema": {
+        "description": "Coverage of the phrase by one set of metadata.",
+        "properties": {
+          "covered": {
+            "description": "Every word of the phrase is found in the considered locales — in any field and locale, not necessarily together; stop words do not need to be found.",
+            "type": "boolean",
+            "example": true
+          },
+          "locales": {
+            "description": "Considered locale → field → match. Fields as in `metadata` (App Store `title` / `subtitle` / `keywords`; Google Play `title` / `short_description` / `description`).",
+            "type": "object",
+            "example": {
+              "en_US": {
+                "title": {
+                  "level": "partial",
+                  "matched": [
+                    "photo"
+                  ]
+                },
+                "subtitle": {
+                  "level": "zero",
+                  "matched": []
+                },
+                "keywords": {
+                  "level": "full",
+                  "matched": [
+                    "photo",
+                    "editor"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "properties": {
+                  "level": {
+                    "description": "`full` — every word of the phrase (stop words aside) is in the field, `partial` — some, `zero` — none.",
+                    "type": "string",
+                    "enum": [
+                      "zero",
+                      "partial",
+                      "full"
+                    ],
+                    "example": "partial"
+                  },
+                  "matched": {
+                    "description": "Words of the phrase found in the field, lower-cased.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "photo"
+                    ]
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaKeywordCoverageSchema": {
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "example": "photo editor"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PublicApiMetaCoverageSetSchema"
+          },
+          "version": {
+            "description": "Only with `version_id`: the coverage by the version (over the store's metadata).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicApiMetaCoverageSetSchema"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaCoverageSchema": {
+        "properties": {
+          "store": {
+            "type": "string",
+            "enum": [
+              "APP_STORE",
+              "GOOGLE_PLAY"
+            ],
+            "example": "APP_STORE"
+          },
+          "country_code": {
+            "type": "string",
+            "example": "US"
+          },
+          "locales": {
+            "description": "Locales considered: the country's store-front locales, on App Store plus the app's main locale (first).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "en_US",
+              "es_MX"
+            ]
+          },
+          "version": {
+            "description": "`null` without `version_id`.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicApiMetaVersionSchema"
+              }
+            ]
+          },
+          "metadata": {
+            "description": "The texts the coverage was calculated on, per considered locale.",
+            "properties": {
+              "current": {
+                "description": "Locale → texts.",
+                "type": "object",
+                "example": {
+                  "en_US": {
+                    "title": "Photo Editor: Collage Maker",
+                    "subtitle": "Filters & Effects",
+                    "keywords": [
+                      "collage",
+                      "filters",
+                      "retouch"
+                    ]
+                  },
+                  "es_MX": {
+                    "title": "Editor de Fotos y Collage",
+                    "subtitle": "Filtros y Efectos",
+                    "keywords": [
+                      "fotos",
+                      "filtros"
+                    ]
+                  }
+                },
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/PublicApiMetaTextsSchema"
+                }
+              },
+              "version": {
+                "description": "Only with `version_id`: locale → the version's texts over the store's.",
+                "type": "object",
+                "example": {
+                  "en_US": {
+                    "title": "Photo Editor: Collage Maker",
+                    "subtitle": "Filters & Effects",
+                    "keywords": [
+                      "collage",
+                      "filters",
+                      "retouch"
+                    ]
+                  },
+                  "es_MX": {
+                    "title": "Editor de Fotos y Collage",
+                    "subtitle": "Filtros y Efectos",
+                    "keywords": [
+                      "fotos",
+                      "filtros"
+                    ]
+                  }
+                },
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/PublicApiMetaTextsSchema"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicApiMetaKeywordCoverageSchema"
+            }
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaUncoveredSchema": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PublicApiMetaCoverageSchema"
+          },
+          {
+            "properties": {
+              "pagination": {
+                "$ref": "#/components/schemas/PublicApiPaginationViewSchema"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "PublicApiMetaEditorErrorSchema": {
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Field `subtitle` does not exist for Google Play projects; their fields are: title, short_description, description."
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaEditorMetadataSchema": {
+        "properties": {
+          "store": {
+            "type": "string",
+            "enum": [
+              "APP_STORE",
+              "GOOGLE_PLAY"
+            ],
+            "example": "APP_STORE"
+          },
+          "version": {
+            "description": "The requested version; `null` without `version_id`.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicApiMetaVersionSchema"
+              }
+            ]
+          },
+          "main_locale": {
+            "description": "App Store only; `null` for Google Play.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicApiMetaMainLocaleSchema"
+              }
+            ]
+          },
+          "metadata": {
+            "description": "Requested locale → its texts. `edited` — the texts come from the version; `false` — the store's current metadata (always without `version_id`).",
+            "type": "object",
+            "example": {
+              "en_US": {
+                "edited": true,
+                "title": "Photo Editor: Collage Maker",
+                "subtitle": "Filters & Effects",
+                "keywords": [
+                  "collage",
+                  "filters",
+                  "retouch"
+                ],
+                "description": "Edit your photos with filters, effects and collages."
+              }
+            },
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "properties": {
+                    "edited": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  },
+                  "type": "object"
+                },
+                {
+                  "$ref": "#/components/schemas/PublicApiMetaTextsSchema"
+                }
+              ]
+            }
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaForecastPositionSchema": {
+        "properties": {
+          "rank": {
+            "description": "Position in the search results of the country; `null` — not in the top 50.",
+            "type": "integer",
+            "example": 12,
+            "nullable": true
+          },
+          "app_impressions": {
+            "description": "Estimated daily impressions of the app from this phrase at that position; 0 without a position, or when the country has no impressions curve.",
+            "type": "integer",
+            "example": 37
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaForecastKeywordSchema": {
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "example": "photo collage"
+          },
+          "popularity": {
+            "description": "Popularity of the phrase in the country (only phrases above 5 are considered).",
+            "type": "integer",
+            "example": 41,
+            "nullable": true
+          },
+          "popularity_is_synthetic": {
+            "description": "`true` — the popularity is estimated, the store gives none for the phrase.",
+            "type": "boolean",
+            "example": false
+          },
+          "daily_impressions": {
+            "description": "Estimated daily searches of the phrase in the country.",
+            "type": "integer",
+            "example": 1200,
+            "nullable": true
+          },
+          "current": {
+            "description": "Now.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicApiMetaForecastPositionSchema"
+              }
+            ]
+          },
+          "estimate": {
+            "description": "With the version published.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicApiMetaForecastPositionSchema"
+              }
+            ]
+          },
+          "trend": {
+            "description": "`in` — enters the top 50, `out` — leaves it, `up` / `down` — the position improves / worsens.",
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "up",
+              "down"
+            ],
+            "example": "up"
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaForecastSchema": {
+        "properties": {
+          "country_code": {
+            "type": "string",
+            "example": "US"
+          },
+          "locales": {
+            "description": "Locales the country indexes: its store-front locales and the app's main locale.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "en_US",
+              "es_MX"
+            ]
+          },
+          "version": {
+            "$ref": "#/components/schemas/PublicApiMetaVersionSchema"
+          },
+          "affects_country": {
+            "description": "`false` — the version changes nothing in these locales (it has none of them, or its texts there equal the current ones): no totals, no phrases.",
+            "type": "boolean",
+            "example": true
+          },
+          "totals": {
+            "description": "Over every considered phrase; `null` when `affects_country` is `false`.",
+            "properties": {
+              "current_app_impressions": {
+                "type": "integer",
+                "example": 5400
+              },
+              "estimated_app_impressions": {
+                "type": "integer",
+                "example": 6100
+              },
+              "keywords": {
+                "description": "How many phrases enter the top 50, leave it, move up, move down.",
+                "properties": {
+                  "in": {
+                    "type": "integer",
+                    "example": 3
+                  },
+                  "out": {
+                    "type": "integer",
+                    "example": 1
+                  },
+                  "up": {
+                    "type": "integer",
+                    "example": 12
+                  },
+                  "down": {
+                    "type": "integer",
+                    "example": 4
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object",
+            "nullable": true
+          },
+          "keywords": {
+            "description": "The phrases whose position changes — the ones counted in `totals.keywords` — ordered by the phrase.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicApiMetaForecastKeywordSchema"
+            }
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaTextsSchema": {
+        "description": "Texts of one locale. App Store: `title` (≤30), `subtitle` (≤30), `keywords` (the keywords field as a list; ≤100 characters joined with commas) and, where shown, the read-only `description`. Google Play: `title` (≤30), `short_description` (≤80), `description` (≤4000). Limits are in characters.",
+        "properties": {
+          "title": {
+            "description": "The texts of one locale. Which fields are present depends on the project's store.",
+            "type": "string",
+            "example": "Photo Editor: Collage Maker"
+          },
+          "subtitle": {
+            "description": "App Store only.",
+            "type": "string",
+            "example": "Filters & Effects"
+          },
+          "keywords": {
+            "description": "App Store only. The coverage and the forecast compare each item, as one term, with the words of a phrase: an item of several words (`2026 planner`) matches none of them, so put one word per item.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "collage",
+              "filters",
+              "retouch"
+            ]
+          },
+          "short_description": {
+            "description": "Google Play only.",
+            "type": "string",
+            "example": "Edit photos with filters and collages"
+          },
+          "description": {
+            "description": "Google Play: a version field. App Store: read-only, the store's description, `null` when unknown; only in `/v1/meta-editor/metadata`.",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaVersionSchema": {
+        "description": "A version of the metadata (a draft of the meta editor). Holds the texts of the locales it edits; every other locale is the store's current metadata.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5f0c1a52-7d2e-4f0b-9a57-2a3a9d1c6e10"
+          },
+          "name": {
+            "type": "string",
+            "example": "Spring update"
+          },
+          "updated_at": {
+            "description": "Last change of the texts (a rename does not move it).",
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-10T14:05:00+00:00"
+          },
+          "edited_locales": {
+            "description": "Locales the version edits, alphabetically.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "en_US",
+              "es_MX"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PublicApiMetaVersionDetailsSchema": {
+        "description": "A version with the texts of its locales after the save (fields left out of the request are filled in).",
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PublicApiMetaVersionSchema"
+          },
+          {
+            "properties": {
+              "metadata": {
+                "description": "Edited locale → texts.",
+                "type": "object",
+                "example": {
+                  "en_US": {
+                    "title": "Photo Editor: Collage Maker",
+                    "subtitle": "Filters & Effects",
+                    "keywords": [
+                      "collage",
+                      "filters",
+                      "retouch"
+                    ]
+                  },
+                  "es_MX": {
+                    "title": "Editor de Fotos y Collage",
+                    "subtitle": "Filtros y Efectos",
+                    "keywords": [
+                      "fotos",
+                      "filtros"
+                    ]
+                  }
+                },
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/PublicApiMetaTextsSchema"
+                }
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "PublicApiMetaVersionsListSchema": {
+        "properties": {
+          "versions": {
+            "description": "Latest change first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicApiMetaVersionSchema"
+            }
+          }
+        },
+        "type": "object"
+      },
       "PublicApiListMetadataKeywordsViewSchema": {
         "properties": {
           "pagination": {
@@ -10846,7 +13500,7 @@
         "type": "object"
       },
       "PublicApiProjectIntegrationSchema": {
-        "description": "Whether the project's store analytics will answer, from what the analytics endpoints themselves read (the integrations of the project owner and the team leads above them; for `incentive_traffic` — also the owner's subordinates). App Store projects list `app_store_analytics` and `incentive_traffic` (one item per connected vendor, or one `not_connected` item); Google Play projects list `google_play_analytics`. The status is checked against our records only — a `connected` integration can still answer 429 / 503 when the store is busy or unavailable.",
+        "description": "Whether the project's store analytics will answer, from what the analytics endpoints themselves read (the integrations made in the team of the project owner — the owner, the leads above them, their subordinates — or in the team of the owner of any other project of the same app the caller can open). App Store projects list `app_store_analytics` and `incentive_traffic` (one item per connected vendor, or one `not_connected` item); Google Play projects list `google_play_analytics`. The status is checked against our records only — a `connected` integration can still answer 429 / 503 when the store is busy or unavailable.",
         "properties": {
           "type": {
             "description": "`app_store_analytics` — `/v1/analytics/app-store/time-series`; `google_play_analytics` — `/v1/analytics/google-play/*`; `incentive_traffic` — incentive installs shown as a separate `Incentive` traffic source in the App Store analytics.",
@@ -11549,6 +14203,518 @@
         "example": "2026-09-30"
       }
     },
+    "examples": {
+      "PublicApiMetaVersionWriteAppStore": {
+        "summary": "App Store project",
+        "value": {
+          "project_id": 123,
+          "name": "Spring update",
+          "metas": {
+            "en_US": {
+              "title": "Photo Editor: Collage Maker",
+              "subtitle": "Filters & Effects",
+              "keywords": [
+                "collage",
+                "filters",
+                "retouch"
+              ]
+            },
+            "es_MX": {
+              "title": "Editor de Fotos y Collage",
+              "subtitle": "Filtros y Efectos",
+              "keywords": [
+                "fotos",
+                "filtros"
+              ]
+            }
+          }
+        }
+      },
+      "PublicApiMetaVersionWriteGooglePlay": {
+        "summary": "Google Play project",
+        "value": {
+          "project_id": 124,
+          "name": "Spring update",
+          "metas": {
+            "en_US": {
+              "title": "Budget Planner & Expenses",
+              "short_description": "Track spending, plan budgets and save money together",
+              "description": "Plan your family budget, track expenses and reach your savings goals."
+            },
+            "es_US": {
+              "title": "Presupuesto y Gastos",
+              "short_description": "Controla tus gastos y planifica tu presupuesto familiar",
+              "description": "Planifica el presupuesto familiar y controla tus gastos."
+            }
+          }
+        }
+      },
+      "PublicApiMetaVersionDetailsAppStore": {
+        "summary": "App Store project",
+        "value": {
+          "request": {
+            "id": "req-uuid"
+          },
+          "data": {
+            "id": "5f0c1a52-7d2e-4f0b-9a57-2a3a9d1c6e10",
+            "name": "Spring update",
+            "updated_at": "2026-12-10T14:05:00+00:00",
+            "edited_locales": [
+              "en_US",
+              "es_MX"
+            ],
+            "metadata": {
+              "en_US": {
+                "title": "Photo Editor: Collage Maker",
+                "subtitle": "Filters & Effects",
+                "keywords": [
+                  "collage",
+                  "filters",
+                  "retouch"
+                ]
+              },
+              "es_MX": {
+                "title": "Editor de Fotos y Collage",
+                "subtitle": "Filtros y Efectos",
+                "keywords": [
+                  "fotos",
+                  "filtros"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "PublicApiMetaVersionDetailsGooglePlay": {
+        "summary": "Google Play project",
+        "value": {
+          "request": {
+            "id": "req-uuid"
+          },
+          "data": {
+            "id": "8a3e6c1f-2b4d-4e7a-9c0b-5d6f7a8b9c01",
+            "name": "Spring update",
+            "updated_at": "2026-12-10T14:05:00+00:00",
+            "edited_locales": [
+              "en_US",
+              "es_US"
+            ],
+            "metadata": {
+              "en_US": {
+                "title": "Budget Planner & Expenses",
+                "short_description": "Track spending, plan budgets and save money together",
+                "description": "Plan your family budget, track expenses and reach your savings goals."
+              },
+              "es_US": {
+                "title": "Presupuesto y Gastos",
+                "short_description": "Controla tus gastos y planifica tu presupuesto familiar",
+                "description": "Planifica el presupuesto familiar y controla tus gastos."
+              }
+            }
+          }
+        }
+      },
+      "PublicApiMetaEditorMetadataAppStore": {
+        "summary": "App Store project, with version_id",
+        "value": {
+          "request": {
+            "id": "req-uuid"
+          },
+          "data": {
+            "store": "APP_STORE",
+            "version": {
+              "id": "5f0c1a52-7d2e-4f0b-9a57-2a3a9d1c6e10",
+              "name": "Spring update",
+              "updated_at": "2026-12-10T14:05:00+00:00",
+              "edited_locales": [
+                "en_US"
+              ]
+            },
+            "main_locale": {
+              "code": "en_US",
+              "managed_by_app_store_connect": false
+            },
+            "metadata": {
+              "en_US": {
+                "edited": true,
+                "title": "Photo Editor: Collage Maker",
+                "subtitle": "Filters & Effects",
+                "keywords": [
+                  "collage",
+                  "filters",
+                  "retouch"
+                ],
+                "description": "Edit your photos with filters, effects and collages."
+              },
+              "es_MX": {
+                "edited": false,
+                "title": "Editor de Fotos",
+                "subtitle": "Filtros y Efectos",
+                "keywords": [
+                  "fotos",
+                  "filtros"
+                ],
+                "description": null
+              }
+            }
+          }
+        }
+      },
+      "PublicApiMetaEditorMetadataGooglePlay": {
+        "summary": "Google Play project, with version_id",
+        "value": {
+          "request": {
+            "id": "req-uuid"
+          },
+          "data": {
+            "store": "GOOGLE_PLAY",
+            "version": {
+              "id": "8a3e6c1f-2b4d-4e7a-9c0b-5d6f7a8b9c01",
+              "name": "Spring update",
+              "updated_at": "2026-12-10T14:05:00+00:00",
+              "edited_locales": [
+                "en_US"
+              ]
+            },
+            "main_locale": null,
+            "metadata": {
+              "en_US": {
+                "edited": true,
+                "title": "Budget Planner & Expenses",
+                "short_description": "Track spending, plan budgets and save money together",
+                "description": "Plan your family budget, track expenses and reach your savings goals."
+              },
+              "es_US": {
+                "edited": false,
+                "title": "Presupuesto Familiar",
+                "short_description": "Controla tus gastos",
+                "description": "Planifica el presupuesto familiar."
+              }
+            }
+          }
+        }
+      },
+      "PublicApiMetaCoverageAppStore": {
+        "summary": "App Store project, without version_id",
+        "value": {
+          "request": {
+            "id": "req-uuid"
+          },
+          "data": {
+            "store": "APP_STORE",
+            "country_code": "US",
+            "locales": [
+              "en_US",
+              "es_MX"
+            ],
+            "version": null,
+            "metadata": {
+              "current": {
+                "en_US": {
+                  "title": "Photo Editor: Collage Maker",
+                  "subtitle": "Filters & Effects",
+                  "keywords": [
+                    "collage",
+                    "filters",
+                    "retouch"
+                  ]
+                },
+                "es_MX": {
+                  "title": "Editor de Fotos y Collage",
+                  "subtitle": "Filtros y Efectos",
+                  "keywords": [
+                    "fotos",
+                    "filtros"
+                  ]
+                }
+              }
+            },
+            "keywords": [
+              {
+                "keyword": "photo collage",
+                "current": {
+                  "covered": true,
+                  "locales": {
+                    "en_US": {
+                      "title": {
+                        "level": "full",
+                        "matched": [
+                          "photo",
+                          "collage"
+                        ]
+                      },
+                      "subtitle": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "keywords": {
+                        "level": "partial",
+                        "matched": [
+                          "collage"
+                        ]
+                      }
+                    },
+                    "es_MX": {
+                      "title": {
+                        "level": "partial",
+                        "matched": [
+                          "collage"
+                        ]
+                      },
+                      "subtitle": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "keywords": {
+                        "level": "zero",
+                        "matched": []
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "PublicApiMetaCoverageGooglePlay": {
+        "summary": "Google Play project, without version_id",
+        "value": {
+          "request": {
+            "id": "req-uuid"
+          },
+          "data": {
+            "store": "GOOGLE_PLAY",
+            "country_code": "US",
+            "locales": [
+              "en_US",
+              "es_US"
+            ],
+            "version": null,
+            "metadata": {
+              "current": {
+                "en_US": {
+                  "title": "Budget Planner & Expenses",
+                  "short_description": "Track spending, plan budgets and save money together",
+                  "description": "Plan your family budget, track expenses and reach your savings goals."
+                },
+                "es_US": {
+                  "title": "Presupuesto y Gastos",
+                  "short_description": "Controla tus gastos y planifica tu presupuesto familiar",
+                  "description": "Planifica el presupuesto familiar y controla tus gastos."
+                }
+              }
+            },
+            "keywords": [
+              {
+                "keyword": "family budget",
+                "current": {
+                  "covered": true,
+                  "locales": {
+                    "en_US": {
+                      "title": {
+                        "level": "partial",
+                        "matched": [
+                          "budget"
+                        ]
+                      },
+                      "short_description": {
+                        "level": "partial",
+                        "matched": [
+                          "budget"
+                        ]
+                      },
+                      "description": {
+                        "level": "full",
+                        "matched": [
+                          "family",
+                          "budget"
+                        ]
+                      }
+                    },
+                    "es_US": {
+                      "title": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "short_description": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "description": {
+                        "level": "zero",
+                        "matched": []
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "PublicApiMetaUncoveredAppStore": {
+        "summary": "App Store project, without version_id",
+        "value": {
+          "request": {
+            "id": "req-uuid"
+          },
+          "data": {
+            "store": "APP_STORE",
+            "country_code": "US",
+            "locales": [
+              "en_US",
+              "es_MX"
+            ],
+            "version": null,
+            "metadata": {
+              "current": {
+                "en_US": {
+                  "title": "Photo Editor: Collage Maker",
+                  "subtitle": "Filters & Effects",
+                  "keywords": [
+                    "collage",
+                    "filters",
+                    "retouch"
+                  ]
+                },
+                "es_MX": {
+                  "title": "Editor de Fotos y Collage",
+                  "subtitle": "Filtros y Efectos",
+                  "keywords": [
+                    "fotos",
+                    "filtros"
+                  ]
+                }
+              }
+            },
+            "keywords": [
+              {
+                "keyword": "photo frames",
+                "current": {
+                  "covered": false,
+                  "locales": {
+                    "en_US": {
+                      "title": {
+                        "level": "partial",
+                        "matched": [
+                          "photo"
+                        ]
+                      },
+                      "subtitle": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "keywords": {
+                        "level": "zero",
+                        "matched": []
+                      }
+                    },
+                    "es_MX": {
+                      "title": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "subtitle": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "keywords": {
+                        "level": "zero",
+                        "matched": []
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "pagination": {
+              "current_page": 1,
+              "per_page": 100,
+              "total": 1,
+              "total_pages": 1
+            }
+          }
+        }
+      },
+      "PublicApiMetaUncoveredGooglePlay": {
+        "summary": "Google Play project, without version_id",
+        "value": {
+          "request": {
+            "id": "req-uuid"
+          },
+          "data": {
+            "store": "GOOGLE_PLAY",
+            "country_code": "US",
+            "locales": [
+              "en_US",
+              "es_US"
+            ],
+            "version": null,
+            "metadata": {
+              "current": {
+                "en_US": {
+                  "title": "Budget Planner & Expenses",
+                  "short_description": "Track spending, plan budgets and save money together",
+                  "description": "Plan your family budget, track expenses and reach your savings goals."
+                },
+                "es_US": {
+                  "title": "Presupuesto y Gastos",
+                  "short_description": "Controla tus gastos y planifica tu presupuesto familiar",
+                  "description": "Planifica el presupuesto familiar y controla tus gastos."
+                }
+              }
+            },
+            "keywords": [
+              {
+                "keyword": "money manager",
+                "current": {
+                  "covered": false,
+                  "locales": {
+                    "en_US": {
+                      "title": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "short_description": {
+                        "level": "partial",
+                        "matched": [
+                          "money"
+                        ]
+                      },
+                      "description": {
+                        "level": "zero",
+                        "matched": []
+                      }
+                    },
+                    "es_US": {
+                      "title": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "short_description": {
+                        "level": "zero",
+                        "matched": []
+                      },
+                      "description": {
+                        "level": "zero",
+                        "matched": []
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "pagination": {
+              "current_page": 1,
+              "per_page": 100,
+              "total": 1,
+              "total_pages": 1
+            }
+          }
+        }
+      }
+    },
     "securitySchemes": {
       "publicApiToken": {
         "type": "apiKey",
@@ -11586,6 +14752,10 @@
     {
       "name": "Live Search",
       "description": "Live Search"
+    },
+    {
+      "name": "Meta Editor",
+      "description": "The dashboard's meta editor: versions (drafts) of the app's metadata, its texts per locale, which phrases they cover and — on App Store — the forecast. **Both stores, the same endpoints:** the store is the project's, the fields differ. Requests and responses below have an App Store and a Google Play example — switch them in the *Examples* list.\n\n| | App Store | Google Play |\n|---|---|---|\n| Version fields | `title` (≤30), `subtitle` (≤30), `keywords` (a list, ≤100 characters joined with commas) | `title` (≤30), `short_description` (≤80), `description` (≤4000) |\n| `description` | read-only, the store's — in `/metadata` only | a version field |\n| Fields in the coverage | `title`, `subtitle`, `keywords` | `title`, `short_description`, `description` |\n| Locales of a country in the coverage | the country's store-front locales + the app's main locale | the country's store-front locales (default listing of each language; custom store listings are not visible) |\n| Locale codes, e.g. US | `en_US`, `es_MX`, `zh_Hans`, … | `en_US`, `es_US`, `es_419`, `zh_CN`, … |\n| Versions: list, create, update, delete | ✓ | ✓ |\n| `GET /metadata` | ✓, with `main_locale` | ✓, `main_locale: null` |\n| `GET /coverage`, `GET /uncovered` | ✓ | ✓ |\n| `PUT /main-locale` | ✓ | — (400) |\n| `GET /forecast` | ✓ | — (400) |\n\nA field of the other store in a write is a 400. Locale codes come from `/v1/common-catalogs/locales` and `/v1/common-catalogs/country-locales` for the project's store."
     },
     {
       "name": "Metadata Keywords",

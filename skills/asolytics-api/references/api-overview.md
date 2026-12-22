@@ -55,14 +55,15 @@ curl -sS \
 - Devices
 - Categories
 - Clusters
+- Store-front locales of each country (`common-catalogs/country-locales`)
 
 Use these first when the user does not already know valid store, locale, country, category, cluster, or device values.
 
 ### Keywords
 
 - Ranking history (positions are `{position, item: {origin_id, title}}`)
-- Popularity history
-- Latest metrics
+- Popularity history (about 3 years back, at most 6 months per request)
+- Latest metrics, including `top_size` (number of search results)
 - Live search top 50
 - Search suggestions — live (`keywords/suggestions/live`) and collected history (`keywords/suggestions/history`)
 - Metadata keywords of the app and competitors (`metadata-keywords`)
@@ -70,6 +71,16 @@ Use these first when the user does not already know valid store, locale, country
 - Forced ranking re-check (`keywords/ranking/force-recheck`) — on-demand re-scan of up to 500 phrases, optional per-phrase webhook; 15 tokens per unique phrase, +1 with a webhook, +1 more with `include_positions`
 - Recommended keywords (paginated; filter by state and source)
 - Decline and undecline actions
+
+### Meta Editor
+
+Metadata drafts of a project; nothing is published to the store. Needs a plan with the meta editor (otherwise `403`).
+
+- Current or draft texts by locale (`meta-editor/metadata`)
+- Drafts: list, create, update, delete (`meta-editor/versions`)
+- Coverage of any phrases (`meta-editor/coverage`) and tracked phrases not covered (`meta-editor/uncovered`)
+- Forecast of positions and impressions for a draft, App Store only (`meta-editor/forecast`)
+- App Store main locale (`meta-editor/main-locale`)
 
 ### Tracking
 
@@ -86,10 +97,10 @@ Use these first when the user does not already know valid store, locale, country
 
 ### Analytics
 
-Needs a connected store account (see `integrations` in `projects/list`; otherwise `409`).
+Needs a connected store account (see `integrations` in `projects/list`; otherwise `409`). Time series cost 100 tokens per call, dimension values 20.
 
 - App Store Connect time series (`analytics/app-store/time-series`)
-- Google Play Console time series + period-over-period table (`analytics/google-play/time-series`)
+- Google Play Console time series (up to 365 days back) + period-over-period table (`analytics/google-play/time-series`)
 - Google Play breakdown/filter values (`analytics/google-play/dimension-values`)
 
 ### Subscription
@@ -139,6 +150,18 @@ curl -sS \
   --data-urlencode "store=APP_STORE" \
   --data-urlencode "country_code=US" \
   --data-urlencode "metrics[]=popularity"
+```
+
+### Coverage of phrases by the current metadata
+
+```bash
+curl -sS \
+  -H "X-PUBLIC-API-TOKEN: $ASOLYTICS_PUBLIC_API_TOKEN" \
+  --get "https://app.asolytics.pro/public-api/v1/meta-editor/coverage" \
+  --data-urlencode "project_id=123" \
+  --data-urlencode "country_code=US" \
+  --data-urlencode "keywords[]=photo editor" \
+  --data-urlencode "keywords[]=collage maker"
 ```
 
 ### Create a tracking folder
